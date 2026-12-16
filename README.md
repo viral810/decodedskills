@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.3.0 preview, with unreleased additions. The engineering plugin includes `pr-description`, `prove-it-works`, and `pair-with-me`. Host installation and end-to-end behavior still need testing.
+**Status:** v0.4.0 preview. The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, and `rephrase`. Host installation and end-to-end behavior still need testing.
 
 ## Local development
 
@@ -51,8 +51,11 @@ Agents supporting Agent Skills can consume individual `plugins/engineering/skill
 - [pr-description](plugins/engineering/skills/pr-description/SKILL.md): explain the request and resulting behavior, include recorded insights and existing evidence, and flag gaps. Drafts by default; publishes only when explicitly requested.
 - [prove-it-works](plugins/engineering/skills/prove-it-works/SKILL.md): verify implemented behavior with focused checks and report what the observed evidence supports, including remaining gaps.
 - [pair-with-me](plugins/engineering/skills/pair-with-me/SKILL.md): examine engineering decisions with independent judgment, consequential challenges, alternatives, and evidence-based recommendations.
+- [rephrase](plugins/engineering/skills/rephrase/README.md): explicitly request a copyable rewrite of an informal prompt using accurate domain terminology, preserving intent without executing the request. Works across domains.
 
 See [engineering usage](plugins/engineering/README.md) and the authoring validation records for [pr-description](docs/validation/pr-description.md), [prove-it-works](docs/validation/prove-it-works.md), and [pair-with-me](docs/validation/pair-with-me.md).
+
+See the [rephrase validation record](docs/validation/rephrase.md) for invocation settings, author walkthroughs, and untested host behavior.
 
 ## Repository layout
 

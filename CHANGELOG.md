@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-16 (preview)
+
+- Add `rephrase`, an explicit-only skill that rewrites informal prompts using accurate domain terminology while preserving intent and returning a copyable prompt without executing it.
+- Include a dedicated `rephrase` README with eight cross-domain usage examples and a separately recorded behavioral trial. Installed-host discovery and command dispatch remain untested.
 
 - Add `pair-with-me` for evidence-driven pairing, consequential challenges, alternatives, experiments, and justified agreement, with attributed research and author-run evaluation records.
 

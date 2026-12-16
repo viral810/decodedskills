@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.3.0 is a preview release. Structural validation has passed; live installation and end-to-end behavior remain untested.
+Version 0.4.0 is a preview release. Structural validation and the eight-case rephrase behavioral trial have passed; live installation and host command dispatch remain untested.
 
 ## Skills
 
@@ -11,6 +11,7 @@ Version 0.3.0 is a preview release. Structural validation has passed; live insta
 | [pr-description](skills/pr-description/SKILL.md) | Drafting or updating a PR/MR description that explains why, includes recorded insights, and describes existing evidence. |
 | [prove-it-works](skills/prove-it-works/SKILL.md) | Checking implemented behavior before declaring completion, with observed results and explicit evidence gaps. |
 | [pair-with-me](skills/pair-with-me/SKILL.md) | Pairing on an engineering decision with independent scrutiny, alternatives, focused experiments, and justified agreement. |
+| [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
 
 ## Usage
 
@@ -21,6 +22,10 @@ After loading the plugin, ask your agent:
 - “Use prove-it-works to verify this retry fix before I open a PR.”
 - “Use prove-it-works to check the generated export and report anything you cannot verify.”
 - “Use pair-with-me to assess whether this retry design needs a distributed lock.”
+
+See the [rephrase README](skills/rephrase/README.md) for all eight usage examples. Explicitly invoke `$rephrase` in Codex or `/engineering:rephrase` in Claude Code, followed by the prompt to rewrite. It returns a single copyable prompt and stops. It works across domains, preserves the user's requirements, and asks for clarification when choosing a technical term would change the meaning. No particular tool or service is required.
+
+Automatic invocation is disabled through Codex's `agents/openai.yaml` policy and the `disable-model-invocation` frontmatter used by compatible hosts. Other hosts must honor an equivalent setting to enforce explicit-only discovery; the skill also instructs the model to require intentional invocation. See its [validation record](../../docs/validation/rephrase.md) for the limits of current checks.
 
 Drafting leaves remote descriptions untouched. Explicitly requesting publication authorizes the requested description update; it does not authorize commits, pushes, or merges. Host tools must be available for publication.
 

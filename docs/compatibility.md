@@ -10,7 +10,9 @@ All plugin formats use the same per-plugin `skills/` directory. Metadata is dupl
 | Cursor | `.cursor-plugin/plugin.json` and marketplace | Installation smoke test required before release |
 | Other skill-aware agents | Individual skill directories | Not tested yet |
 
-The engineering plugin includes `pr-description` and `prove-it-works`. There are no hooks, MCP servers, or required provider-specific tools. Manifest checks do not prove installation, discovery, or skill behavior in any host.
+The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, and `rephrase`. There are no hooks, MCP servers, or required provider-specific tools. Manifest checks do not prove installation, discovery, or skill behavior in any host.
+
+`rephrase` is explicit-only. It supplies Codex's `policy.allow_implicit_invocation: false` in `agents/openai.yaml` and `disable-model-invocation: true` in `SKILL.md` for hosts supporting that extension. The `agents/` file is invocation metadata, not an agent definition. Hosts that ignore these settings cannot guarantee explicit-only discovery through packaging alone. See its [validation record](validation/rephrase.md) for checks and remaining installation tests.
 
 The [authoring validation record](validation/pr-description.md) contains synthetic walkthroughs and structural-check results. These do not establish installation or live behavior across hosts.
 
