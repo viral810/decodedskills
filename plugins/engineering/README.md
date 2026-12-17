@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.4.0 is a preview release. Structural validation and the eight-case rephrase behavioral trial have passed; live installation and host command dispatch remain untested.
+Version 0.5.0 is a preview release. Structural validation and the eight-case rephrase behavioral trial have passed; live installation and host command dispatch remain untested.
 
 ## Skills
 
@@ -12,6 +12,7 @@ Version 0.4.0 is a preview release. Structural validation and the eight-case rep
 | [prove-it-works](skills/prove-it-works/SKILL.md) | Checking implemented behavior before declaring completion, with observed results and explicit evidence gaps. |
 | [pair-with-me](skills/pair-with-me/SKILL.md) | Pairing on an engineering decision with independent scrutiny, alternatives, focused experiments, and justified agreement. |
 | [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
+| [handoff](skills/handoff/SKILL.md) | Preparing an evidence-backed file for a fresh session without carrying over the current conversation's assumptions. |
 
 ## Usage
 
@@ -22,6 +23,7 @@ After loading the plugin, ask your agent:
 - “Use prove-it-works to verify this retry fix before I open a PR.”
 - “Use prove-it-works to check the generated export and report anything you cannot verify.”
 - “Use pair-with-me to assess whether this retry design needs a distributed lock.”
+- “Use handoff to write HANDOFF.md so a fresh session can investigate this failure without inheriting our suspected cause.”
 
 See the [rephrase README](skills/rephrase/README.md) for all eight usage examples. Explicitly invoke `$rephrase` in Codex or `/engineering:rephrase` in Claude Code, followed by the prompt to rewrite. It returns a single copyable prompt and stops. It works across domains, preserves the user's requirements, and asks for clarification when choosing a technical term would change the meaning. No particular tool or service is required.
 
@@ -38,5 +40,7 @@ Verification and screenshot capture are separate work. This skill reuses existin
 Install from the `decodedskills` marketplace as `engineering@decodedskills`. See the [repository README](../../README.md) for host-specific commands and [compatibility notes](../../docs/compatibility.md) for validation limits.
 
 `pair-with-me` examines the problem framing and system constraints, investigates consequential uncertainties, and recommends an option based on evidence. It can challenge the proposal or agree with it; it leaves unresolved product priorities to the owner. It uses available tools without requiring a separate agent or service. See its [research](skills/pair-with-me/references/research.md) and [validation record](../../docs/validation/pair-with-me.md), including the limits of the author-run evaluation. A pairing request alone does not authorize implementation or publication.
+
+`handoff` writes and checks a short file with the goal, constraints, verified facts, workspace state, supported exclusions, optional hypotheses, and a suggested next step. Edit out assumptions you want reconsidered, preserve code in Git, then start a fresh session with the supplied prompt. It does not commit, stash, or clear the session automatically. File tools are required; Git and shell tools improve the evidence but are optional with explicit gaps. See its [validation record](../../docs/validation/handoff.md).
 
 To add skills, follow the [contribution guide](../../CONTRIBUTING.md).

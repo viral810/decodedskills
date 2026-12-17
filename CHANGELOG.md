@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-17 (preview)
+
+- Add `handoff` for short, checked, evidence-backed files that users can edit before continuing in a fresh session. Include portable restart guidance and explicit limits on inherited assumptions and session isolation.
+
 ## 0.4.0 — 2026-12-16 (preview)
 
 - Add `rephrase`, an explicit-only skill that rewrites informal prompts using accurate domain terminology while preserving intent and returning a copyable prompt without executing it.
