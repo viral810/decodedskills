@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.5.0 is a preview release. Structural validation and the eight-case rephrase behavioral trial have passed; live installation and host command dispatch remain untested.
+Version 0.6.0 is a preview release. See the [compatibility notes](../../docs/compatibility.md) for host verification.
 
 ## Skills
 
@@ -13,6 +13,8 @@ Version 0.5.0 is a preview release. Structural validation and the eight-case rep
 | [pair-with-me](skills/pair-with-me/SKILL.md) | Pairing on an engineering decision with independent scrutiny, alternatives, focused experiments, and justified agreement. |
 | [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
 | [handoff](skills/handoff/SKILL.md) | Preparing an evidence-backed file for a fresh session without carrying over the current conversation's assumptions. |
+
+| [taskforce](skills/taskforce/SKILL.md) | Organizing a coding goal into independent assignments for teammates who can message each other directly. |
 
 ## Usage
 
@@ -42,5 +44,7 @@ Install from the `decodedskills` marketplace as `engineering@decodedskills`. See
 `pair-with-me` examines the problem framing and system constraints, investigates consequential uncertainties, and recommends an option based on evidence. It can challenge the proposal or agree with it; it leaves unresolved product priorities to the owner. It uses available tools without requiring a separate agent or service. See its [research](skills/pair-with-me/references/research.md) and [validation record](../../docs/validation/pair-with-me.md), including the limits of the author-run evaluation. A pairing request alone does not authorize implementation or publication.
 
 `handoff` writes and checks a short file with the goal, constraints, verified facts, workspace state, supported exclusions, optional hypotheses, and a suggested next step. Edit out assumptions you want reconsidered, preserve code in Git, then start a fresh session with the supplied prompt. It does not commit, stash, or clear the session automatically. File tools are required; Git and shell tools improve the evidence but are optional with explicit gaps. See its [validation record](../../docs/validation/handoff.md).
+
+Invoke `taskforce` with `$taskforce` in Codex, `/engineering:taskforce` in Claude Code, or by explicitly naming the skill on another host. For example, “Use taskforce to implement the invoice export we discussed.” Add “plan only” to inspect the assignments before any agents launch. Hosts without native peer messaging get the same plan with no agents launched. See [host guidance](skills/taskforce/references/hosts.md).
 
 To add skills, follow the [contribution guide](../../CONTRIBUTING.md).
