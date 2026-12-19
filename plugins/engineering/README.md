@@ -13,7 +13,6 @@ Version 0.6.0 is a preview release. See the [compatibility notes](../../docs/com
 | [pair-with-me](skills/pair-with-me/SKILL.md) | Pairing on an engineering decision with independent scrutiny, alternatives, focused experiments, and justified agreement. |
 | [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
 | [handoff](skills/handoff/SKILL.md) | Preparing an evidence-backed file for a fresh session without carrying over the current conversation's assumptions. |
-
 | [taskforce](skills/taskforce/SKILL.md) | Organizing a coding goal into independent assignments for teammates who can message each other directly. |
 
 ## Usage
