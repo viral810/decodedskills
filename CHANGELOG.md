@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 — 2026-12-19 (preview)
+
+- Add `taskforce` to plan independent coding assignments from the current session and launch teams on hosts with native peer messaging. Includes an explicit plan-only mode and a planning fallback for delegation-only hosts.
+
 ## 0.5.0 — 2026-12-17 (preview)
 
 - Add `handoff` for short, checked, evidence-backed files that users can edit before continuing in a fresh session. Include portable restart guidance and explicit limits on inherited assumptions and session isolation.
