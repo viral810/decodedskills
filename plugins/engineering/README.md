@@ -44,6 +44,10 @@ Install from the `decodedskills` marketplace as `engineering@decodedskills`. See
 
 `handoff` writes and checks a short file with the goal, constraints, verified facts, workspace state, supported exclusions, optional hypotheses, and a suggested next step. Edit out assumptions you want reconsidered, preserve code in Git, then start a fresh session with the supplied prompt. It does not commit, stash, or clear the session automatically. File tools are required; Git and shell tools improve the evidence but are optional with explicit gaps. See its [validation record](../../docs/validation/handoff.md).
 
-Invoke `taskforce` with `$taskforce` in Codex, `/engineering:taskforce` in Claude Code, or by explicitly naming the skill on another host. For example, “Use taskforce to implement the invoice export we discussed.” Add “plan only” to inspect the assignments before any agents launch. Hosts without native peer messaging get the same plan with no agents launched. See [host guidance](skills/taskforce/references/hosts.md).
+Invoke `taskforce` with `$taskforce` in Codex, `/engineering:taskforce` in Claude Code, or by explicitly naming the skill on another host. Try this request.
+
+> $taskforce Implement the JSON invoice export we discussed. Keep the existing CSV endpoint. Use at most two workers. Verify that a missing status renders as “Unknown” and that CSV still works. No release.
+
+The lead shows the plan before dispatch and checks the combined result. Workers use direct replies when available. Otherwise the lead passes questions and answers between workers, using later assignments for hosts that only return final results. Add “plan only” to stop before launch. The skill also stops at a plan if execution is restricted, dispatch or result collection is unavailable, or the work cannot justify two independent assignments. See [host guidance](skills/taskforce/references/hosts.md).
 
 To add skills, follow the [contribution guide](../../CONTRIBUTING.md).
