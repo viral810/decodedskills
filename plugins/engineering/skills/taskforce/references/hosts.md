@@ -1,19 +1,16 @@
-# Host guidance
+# Choosing a route
 
-Use the current session's exposed tools and the host's documentation for the installed version. Team execution requires both teammate launch and a native way for one teammate to address another and receive a direct reply. A tool that sends messages only from the lead to its own workers does not satisfy the peer requirement. If the capability is missing, disabled, unconfirmed, or forbidden by session policy, return a plan with zero launches. Keep the user's current configuration intact.
+Inspect available operations and permissions in this session. Don't launch probes or change configuration. Prefer direct replies when confirmed. An unknown peer capability is fine if the lead can collect results.
 
-## Claude Code
+| What the lead can do | Route |
+| --- | --- |
+| Launch, collect results and confirm peers can exchange replies | Direct |
+| Launch, receive questions and send follow-ups or resume workers | Lead relay |
+| Launch and collect terminal results only | Batch relay |
+| Cannot confirm authorized launch and result collection | Plan only |
 
-Invoke `/engineering:taskforce` when installed through DecodedSkills. If Agent Teams is enabled and the current session supports teammate launch and direct messaging, create the team through Agent Teams. Use the host's teammate identities for the roster and its shared task list to track assignments when available. If only ordinary subagents are available, use plan-only output. [Agent Teams documentation](https://code.claude.com/en/docs/agent-teams)
+For lead relay, map roles to actual IDs. If workers must finish before resuming, have them return partial results and questions first. For batch relay, give the next worker a scoped handoff and verify the previous writer has finished. Never launch a duplicate just to deliver a message.
 
-## Codex
-
-Invoke `$taskforce` when installed through DecodedSkills. Check the current surface's collaboration tools. Some surfaces expose only parent-to-subagent messaging. Use plan-only output on those surfaces. If the session exposes a supported team interface with direct peer messaging, use its agent IDs for the roster and its native dispatch and messaging operations. [Codex multi-agent documentation](https://developers.openai.com/codex/multi-agent)
-
-## GitHub Copilot CLI
-
-Explicitly name or select `taskforce` after installing the individual skill where the host discovers it. `/fleet` can dispatch work in parallel. Fleet availability alone does not establish direct peer messaging. Use plan-only output unless the current version exposes native teammate-to-teammate replies in that mode and the session provides access to them. [Copilot CLI documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli)
-
-## Other hosts
-
-Use the same launch and messaging capability check. On hosts that ignore explicit-invocation metadata, the skill body still requires the user to name or select it intentionally. Offer the same team plan when only single-agent execution or parent-mediated delegation is available.
+- [Claude Code](https://code.claude.com/en/docs/agent-teams) — use Agent Teams identities for direct messaging when enabled. Check ordinary subagents for relay capabilities.
+- [Codex](https://developers.openai.com/codex/multi-agent) — check who can target each agent ID. Parent-only messaging supports relay.
+- [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli) — parallel dispatch via `/fleet` alone proves no messaging capability. Check result collection.

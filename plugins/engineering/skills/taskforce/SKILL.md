@@ -6,36 +6,38 @@ disable-model-invocation: true
 
 # Taskforce
 
-Run this workflow when the user names or selects `taskforce` as a skill. An ordinary request for parallel work is insufficient. The invoking session is the lead.
+Run only on explicit invocation. Reviewing this skill or requesting parallel work alone doesn't invoke it. The current session leads.
 
-## Recover the goal
+## Plan before dispatch
 
-Use the invocation and the conversation available to this session. Resolve references such as “the migration above” from what the user actually said. Use their latest decisions where they supersede earlier ones. Identify the deliverable, observable completion criteria, constraints, and any outstanding decisions. Inspect relevant project instructions and code to settle discoverable facts. If the goal or a decision that materially changes the work is still unclear, ask one focused question before launching. If earlier context is unavailable, ask for the missing portion.
+Resolve references from the conversation. Preserve the latest user decisions and exclusions. Check project guidance and targeted source. Ask one focused question only if missing context materially changes the work.
 
-## Plan the team
+Map observable checks to owners. Combine coupled edits and defer blocked tasks. Default to two independent workers who can progress now. Add another only for time savings or independent evidence worth the overhead. Respect limits, reassess each wave and keep small follow-ups local.
 
-Break the goal into the smallest set of independently useful assignments. For each, state the role, one owner for its deliverable, write scope (or read-only scope), inputs, dependencies, and what evidence demonstrates completion. Keep overlapping writes with one owner or sequence them explicitly. Use separate worktrees when supported and record how the lead will integrate them. A narrow question between peers can be resolved during parallel work. An assignment that cannot make progress until another finishes belongs in a later wave.
+Choose by confirmed session capabilities. Read [host guidance](references/hosts.md) only if uncertain.
 
-Read [Host guidance](references/hosts.md) to determine what the current session allows. Show the user the plan before any launch, including the goal, constraints, roles, dependencies, and selected mode. Return the plan and stop in any of these cases:
+- **Direct** — peers can exchange replies. Share addresses before dependent work.
+- **Lead relay** — only the lead can reliably exchange messages with workers. Route both directions.
+- **Batch relay** — only final results return. Collect partial work and questions, then pass answers into dependent briefs or finish locally.
 
-- The user requests plan-only work or the session restricts execution.
-- The host cannot both launch teammates and let them address each other directly for a request and reply, or those capabilities are unconfirmed.
-- The work has fewer than two independently useful assignments.
+Show goal, constraints, mode and one line per owner covering output, scope, dependency and proof. Stop with the plan and reason if the user requested planning only, execution is restricted, launch or result collection is unconfirmed, or fewer than two assignments justify dispatch. Otherwise proceed now within authorization. Never infer publishing permission.
 
-State the reason with the plan and make zero launch calls in these cases. Otherwise, proceed in the same invocation within the user's scope and the host's permissions. No second confirmation is needed for work already authorized. An invocation does not expand permissions for external actions.
+## Dispatch
 
-## Launch and coordinate
+Use disjoint scopes and separate worktrees when supported. Record worker IDs and integration order. Prefer fresh context. Fill this brief with source pointers instead of replaying history.
 
-Give each teammate a brief with the relevant goal and constraints, its assignment, ownership, dependencies, and completion check. Share a roster of role owners and how to address them using the host's native messaging. If peer addresses become available only after launch, send the roster before teammates begin dependent work. Keep briefs limited to the context each role needs.
+> Own [outcome]. Scope [writable paths or read-only]. Honor [constraints and interface]. Start at [inputs]. Verify [behavior] with [check]. Route questions and sourced replies with matching IDs via [peer IDs or lead]. Escalate scope conflicts to the lead. Continue independent work. In batch relay or when the host requires you to finish before resuming, return partial work and open questions without waiting. Don't delegate. Report changes or patch reference, observed checks and gaps. Skip routine updates and full logs.
 
-A teammate who needs expertise or a decision sends the responsible peer a direct message with the request, why it matters, and whether work is blocked. The peer replies directly with an answer or expected handoff, supporting evidence where available, and any open dependency. Teammates continue their independent work while awaiting replies where possible. Route scope changes, ownership conflicts, and blockers the peers cannot resolve to the lead.
+## Route decisions
 
-Track assignment state and evidence as results arrive. If only part of a dispatch succeeds, reconcile which assignments have active owners before retrying. Before reassigning a stalled writer, confirm it has stopped writing or isolate the replacement so both agents cannot change the same work. Give the replacement the original brief, later decisions, and verified evidence already produced.
+> UI-7 → API | Can status be missing? Empty state blocked.
+>
+> API → UI-7 | Yes per schema.json#/Invoice. Test omission.
 
-## Integrate and report
+For relay, track question ID, requester, owner and state. Combine duplicates. Answer from current evidence or forward once to the owner. Return the attributed answer, evidence and uncertainty to affected workers. Close only after delivery or local resolution. On delivery failure switch to an available relay and reconcile pending questions.
 
-Collect each owner's deliverable, checks and observed results, and unresolved blockers. Review and integrate completed work in dependency order. Run the relevant checks on the combined result against the user's completion criteria. Report the outcome, verification, and remaining gaps. Keep an unverified assignment or a failed integration check visible in the final status.
+Break cycles and conflicts against the shared contract. Name one decision owner. Escalate unresolved product choices to the user. Invalidate stale answers and recheck affected work. After partial dispatch or stalls, reconcile active owners before retrying. Stop or isolate the old writer before replacement. Pass only the brief, decisions and verified progress.
 
-## Example
+## Integrate
 
-Earlier the user requested CSV invoice export. They later chose JSON and excluded release work. When they invoke `taskforce` for “the invoice export,” use JSON and preserve the release restriction. Assign the response contract to an API owner and the download interaction to a UI owner with distinct write scopes. The UI owner can ask the API owner directly whether a status field may be absent, then use the answer and source reference to finish the empty state. The lead verifies the integrated export. On a host with parallel launch alone, return those assignments as a plan and launch nobody.
+Review and integrate changes in dependency order. Resolve blockers and run combined checks across interfaces. Return only failing cases to their owner with a reproducer. If failure repeats without new evidence, investigate locally or report the blocker. Report observed results against user criteria and flag failed or unverified work even when workers claim success.

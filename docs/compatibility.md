@@ -14,7 +14,7 @@ The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-m
 
 `rephrase` is explicit-only. It supplies Codex's `policy.allow_implicit_invocation: false` in `agents/openai.yaml` and `disable-model-invocation: true` in `SKILL.md` for hosts supporting that extension. The `agents/` file is invocation metadata, not an agent definition. Hosts that ignore these settings cannot guarantee explicit-only discovery through packaging alone. See its [validation record](validation/rephrase.md) for checks and remaining installation tests.
 
-`taskforce` uses the same explicit-invocation metadata as `rephrase`. Its team mode requires a host that exposes teammate launch and direct peer messaging. Sessions with only parent-to-worker delegation use plan-only output. See the [host guidance](../plugins/engineering/skills/taskforce/references/hosts.md).
+`taskforce` uses the same explicit-invocation metadata as `rephrase`. Team execution requires authorized launch and result collection. The lead relays decisions when direct replies are unavailable. Final-result-only hosts use staged handoffs. See the [host guidance](../plugins/engineering/skills/taskforce/references/hosts.md).
 
 The [authoring validation record](validation/pr-description.md) contains synthetic walkthroughs and structural-check results. These do not establish installation or live behavior across hosts.
 

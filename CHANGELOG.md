@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Let the Taskforce lead relay worker questions and answers, including staged handoffs on hosts that only return final results. Tighten assignment prompts and verify integrated behavior.
+
 ## 0.6.0 — 2026-12-19 (preview)
 
 - Add `taskforce` to plan independent coding assignments from the current session and launch teams on hosts with native peer messaging. Includes an explicit plan-only mode and a planning fallback for delegation-only hosts.
