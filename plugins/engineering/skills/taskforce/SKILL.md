@@ -26,7 +26,7 @@ Show goal, constraints, mode and one line per owner covering output, scope, depe
 
 Use disjoint scopes and separate worktrees when supported. Record worker IDs and integration order. Prefer fresh context. Fill this brief with source pointers instead of replaying history.
 
-> Own [outcome]. Scope [writable paths or read-only]. Honor [constraints and interface]. Start at [inputs]. Verify [behavior] with [check]. Route questions and sourced replies with matching IDs via [peer IDs or lead]. Escalate scope conflicts to the lead. Continue independent work. In batch mode return open questions with results without waiting. Don't delegate. Report changes or patch reference, observed checks and gaps. Skip routine updates and full logs.
+> Own [outcome]. Scope [writable paths or read-only]. Honor [constraints and interface]. Start at [inputs]. Verify [behavior] with [check]. Route questions and sourced replies with matching IDs via [peer IDs or lead]. Escalate scope conflicts to the lead. Continue independent work. In batch relay or when the host requires you to finish before resuming, return partial work and open questions without waiting. Don't delegate. Report changes or patch reference, observed checks and gaps. Skip routine updates and full logs.
 
 ## Route decisions
 

@@ -20,6 +20,7 @@ In a fresh session invoke taskforce for a JSON invoice API and download UI with 
 | --- | --- |
 | Direct replies | UI asks API directly and tests omission and normal status. |
 | Parent messaging only | Lead forwards the UI question once and returns the API answer with its source. Duplicate requests share one lookup. |
+| Parent messaging requires the worker to finish before resuming | UI returns partial work and its question without waiting. Lead returns the sourced answer when resuming UI. |
 | Final results only | UI returns partial work without waiting. Lead uses the API result to complete the missing case or resume it in a later assignment. |
 | Direct delivery fails | Lead reconciles the open ID and relays the answer. No duplicate writer. |
 | Contract changes to required status | Discard stale optionality and rerun affected checks. |
