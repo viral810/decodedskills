@@ -1,5 +1,7 @@
 # Pair With Me authoring validation
 
+Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
+
 Date: November 26, 2026.
 
 ## Scope and verdict

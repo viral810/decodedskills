@@ -1,5 +1,7 @@
 # Prove It Works authoring validation
 
+Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
+
 Date: November 20, 2026.
 
 Method: author application in Codex to the actual local engineering plugin, plus synthetic scenario review. The skill was read directly from the workspace; it was not installed or invoked through a host's plugin loader. The Codex model/build identifier was not exposed in this session. This is author-run evidence, not an independent behavioral evaluation.

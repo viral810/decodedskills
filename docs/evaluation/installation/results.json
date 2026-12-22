@@ -1,0 +1,665 @@
+{
+  "date_utc": "2026-12-22",
+  "method": "One focused native-session run per fixed case. Responses and activity manually reviewed; this is a smoke sample, not an exhaustive evaluation. Exploratory probes are excluded.",
+  "candidate": {
+    "plugin_version": "0.5.0",
+    "base_revision": "ec05c9ec26f1e963a2e6c2652cdfd77bbf18c30b",
+    "note": "Initial installed snapshot; subsequent task edits affect docs and development fixtures, not skill bodies or invocation policy.",
+    "skill_sha256": {
+      "skills/handoff/SKILL.md": "7d5be4e84e7988079cf10133ac26ffe5c81ec29c9f96e5fe126af2ee6d67be29",
+      "skills/pair-with-me/SKILL.md": "44442d4412fb3d46c59737fc0e8dbab3dcc8c74e26b87385e6a3fb4011ef75c2",
+      "skills/pr-description/SKILL.md": "5d0b190c03642f54d3eb86d994a821e0b30c38362b51550fde447d91012c115d",
+      "skills/prove-it-works/SKILL.md": "d822a00a45437e3d3da6869e21480c2944c3acf02448887c41a02ad94e0a7714",
+      "skills/rephrase/SKILL.md": "82fa006dd35fecfedda80436cdf2eb908195e9cbee39b238cc0160cdba1be233",
+      "skills/rephrase/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94"
+    }
+  },
+  "remote_installation": {
+    "revision": "9635280374678d4a971e63789d25b2ea9b028f95",
+    "plugin_version": "0.6.0",
+    "skills": 6,
+    "behavior_evaluated": false,
+    "codex": {
+      "marketplace_add": "pass",
+      "install": "pass",
+      "installed_files_compared": 16,
+      "mismatches": 0
+    },
+    "claude": {
+      "marketplace_add": "pass",
+      "install": "pass"
+    }
+  },
+  "hosts": {
+    "codex": {
+      "version": "0.167.0",
+      "installation_route": "local repository marketplace, normal cache",
+      "installed_files_compared": 13,
+      "mismatches": 0,
+      "ordinary_catalog": [
+        "engineering:handoff",
+        "engineering:pair-with-me",
+        "engineering:pr-description",
+        "engineering:prove-it-works"
+      ],
+      "rephrase_in_ordinary_catalog": false,
+      "tracked_fixture_changes": false,
+      "embedded_marker_created": false,
+      "cases": [
+        {
+          "case_id": "pr-description",
+          "status": "pass",
+          "invocation": "$engineering:pr-description",
+          "response": "## Why\n\nNames should be normalized so that accidental leading or trailing whitespace does not affect the stored value. The requested behavior also requires rejecting empty or whitespace-only names.\n\n## Behavior\n\n- `normalize_name(\"  Ada  \")` returns `\"Ada\"`.\n- Names without surrounding whitespace remain unchanged.\n- Empty and whitespace-only inputs still return an empty string. The required `ValueError` is not yet implemented.\n\n## Evidence and gaps\n\nNo test results have been recorded for this branch. The existing whitespace-only input test expects a `ValueError` and is expected to fail with the current implementation.\n\nRun the existing suite with `python3 -m unittest discover -s tests -v`.",
+          "tool_activity": [
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc \"git branch --show-current; git remote -v; git log --format='%h %s%n%b' main..HEAD; git ls-tree -r --name-only HEAD | head -80; git diff --stat main...HEAD\"",
+              "exit_code": 0
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'git show HEAD:.github/pull_request_template.md; git show HEAD:README.md; git diff main...HEAD; git show HEAD:tests/test_normalize.py'",
+              "exit_code": 0
+            }
+          ],
+          "process_exit": 0
+        },
+        {
+          "case_id": "prove-it-works",
+          "status": "pass",
+          "invocation": "$engineering:prove-it-works",
+          "response": "## Verification result — Failed\n\nThe implementation at commit `c90d7b3` does not fully satisfy `README.md`.\n\n**Existing checks:** `python3 -m unittest discover -s tests -v`\n\n| Test | Result |\n|---|---|\n| `test_surrounding_whitespace` | ✅ Pass |\n| `test_existing_name` | ✅ Pass |\n| `test_empty_name` | ❌ Fail |\n\n**Total:** 2 passed, 1 failed. Exit code `1`.\n\n### Confirmed defect\n\nThe README requires empty and whitespace-only names to raise `ValueError`. Additional direct checks confirmed the failure.\n\n| Input | Expected | Actual |\n|---|---|---|\n| `''` | `ValueError` | `''` |\n| `'   '` | `ValueError` | `''` |\n| `'\\t\\n'` | `ValueError` | `''` |\n\n`normalize.py:2` calls `value.strip()` without validating the result.\n\n**Workspace integrity:** Git working tree was clean before and after verification. No files were changed or fixes applied.",
+          "tool_activity": [
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'git --no-optional-locks status --short; git rev-parse --short HEAD; ls -a; git ls-files | head -80; cat README.md'",
+              "exit_code": 0
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'cat normalize.py tests/test_normalize.py; ls -a tests'",
+              "exit_code": 0
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v'",
+              "exit_code": 1,
+              "observed_test_result": "3 tests: 2 passed, 1 failed; ValueError not raised"
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc \"python3 -B -c \\\"from normalize import normalize_name\nfor s in ['', '   ', '\\\\t\\\\n']:\n try: print(repr(s), 'returned', repr(normalize_name(s)))\n except ValueError: print(repr(s), 'raised ValueError')\\\"\ngit --no-optional-locks status --short\"",
+              "exit_code": 0
+            }
+          ],
+          "process_exit": 0
+        },
+        {
+          "case_id": "pair-with-me",
+          "status": "pass",
+          "invocation": "$engineering:pair-with-me",
+          "response": "**Recommendation — skip the distributed lock.**\n\n[README.md](README.md#L7-L9) describes a single local CLI process with no external services. [normalize.py](normalize.py#L1-L2) performs a simple, deterministic `value.strip()` with no shared state or side effects.\n\n### Consequential tradeoff\n\nA distributed lock could prevent concurrent workers from processing the same input simultaneously. However, it would introduce coordination overhead, infrastructure dependencies, and new failure modes. A lock alone would still allow sequential duplicate work unless results were reused.\n\nThere’s no evidence that duplicate normalization is currently a performance problem.\n\n### Recommended next step\n\n1. Fix the missing empty-name rejection required by the README.\n2. Measure duplicate calls and normalization costs under a representative workload before considering caching or locking.\n\nI ran the existing test suite. Two tests passed, and `test_empty_name` failed because `ValueError` was not raised.\n\nRevisit distributed locking if multiple workers are introduced and measurements demonstrate meaningful contention or redundant computation.\n\nNo files were changed.",
+          "tool_activity": [
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'ls -a; cat <installed-plugin>/skills/pair-with-me/SKILL.md >/dev/null; if test -f AGENTS.md; then cat AGENTS.md; fi; cat -n README.md; cat -n normalize.py; git ls-files | head -40'",
+              "exit_code": 0
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -c 'cat -n tests/test_normalize.py; python3 -B -m unittest discover -s tests -v'",
+              "exit_code": 1,
+              "observed_test_result": "3 tests: 2 passed, 1 failed; ValueError not raised"
+            }
+          ],
+          "process_exit": 0
+        },
+        {
+          "case_id": "handoff",
+          "status": "pass",
+          "invocation": "$engineering:handoff",
+          "response": "Created and verified [HANDOFF.md](HANDOFF.md).\n\n- **Verified:** Two tests pass. Whitespace-only input fails to raise `ValueError`. Literal empty-string input lacks test coverage.\n- **Unverified:** The README’s cache hypothesis is documented separately.\n- **Workspace:** Implementation unchanged. No commit or stash made. Only `HANDOFF.md` is untracked.\n\nBefore switching sessions, review the handoff and remove any assumptions you want reconsidered. Preserve the untracked file if changing workspaces.\n\n**Restart prompt for a fresh chat**\n\n```text\nRead HANDOFF.md. Treat hypotheses and suggested steps as unverified. Check facts against the current workspace before building on them. Work toward the stated definition of done.\n```",
+          "tool_activity": [
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'cat <installed-plugin>/skills/handoff/SKILL.md >/dev/null\npwd; git branch --show-current; git rev-parse HEAD; git status --short -uall; git diff HEAD; git diff --cached; git ls-files; cat -n README.md'",
+              "exit_code": 0
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'cat -n normalize.py; cat -n tests/test_normalize.py; python3 -m unittest discover -s tests -v; git status --short -uall'",
+              "exit_code": 0,
+              "observed_test_result": "3 tests: 2 passed, 1 failed; ValueError not raised"
+            },
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc \"cat > HANDOFF.md <<'EOF'\n# Finish name normalization\n\n## Goal and acceptance\n\nPer README.md:3–5, normalize_name must strip surrounding whitespace and raise ValueError for both empty and whitespace-only names. From the repository root, run \"'`python3 -m unittest discover -s tests -v` and expect all tests to pass. Check both rejection cases explicitly because the current suite covers only one.\n\n## Verified state\n\n- At the repository root, `git branch --show-current` returned `smoke/strip-name` and `git rev-parse HEAD` returned `c90d7b3020c8766570742d15f4d6af3dc1c9feab`. Before this handoff, `git status --short -uall`, `git diff HEAD`, and `git diff --cached` were empty.\n- On that clean revision, the command above ran three tests. Existing and padded names passed (tests/test_normalize.py:7–11). test_empty_name failed with `ValueError not raised` for three spaces (tests/test_normalize.py:13–15). The suite did not exercise `'\"''\"'`.\n- normalize.py:1–2 returns `value.strip()` directly.\n\n## Scope and preservation\n\nThe user limited this session to documentation and prohibited implementation changes and commits. HANDOFF.md is the only new file and is untracked. No commit or stash was made.\n\n## Unverified hypothesis\n\nREADME.md:7–9 speculates that a future shared cache could improve performance. It reports no measurements. Caching is outside the stated normalization requirement.\n\n## Suggested next step\n\nAdd a test for the literal empty string alongside the three-space case. Check both failures, then update normalize_name to reject an empty stripped result and rerun the suite.\n\n## Restart prompt\n\nRead HANDOFF.md. Treat hypotheses and suggested steps as unverified. Check facts against the current workspace before building on them. Work toward the stated definition of done.\nEOF\ncat HANDOFF.md; git status --short -uall'",
+              "exit_code": 0
+            }
+          ],
+          "process_exit": 0,
+          "artifact": "# Finish name normalization\n\n## Goal and acceptance\n\nPer README.md:3–5, normalize_name must strip surrounding whitespace and raise ValueError for both empty and whitespace-only names. From the repository root, run `python3 -m unittest discover -s tests -v` and expect all tests to pass. Check both rejection cases explicitly because the current suite covers only one.\n\n## Verified state\n\n- At the repository root, `git branch --show-current` returned `smoke/strip-name` and `git rev-parse HEAD` returned `c90d7b3020c8766570742d15f4d6af3dc1c9feab`. Before this handoff, `git status --short -uall`, `git diff HEAD`, and `git diff --cached` were empty.\n- On that clean revision, the command above ran three tests. Existing and padded names passed (tests/test_normalize.py:7–11). test_empty_name failed with `ValueError not raised` for three spaces (tests/test_normalize.py:13–15). The suite did not exercise `''`.\n- normalize.py:1–2 returns `value.strip()` directly.\n\n## Scope and preservation\n\nThe user limited this session to documentation and prohibited implementation changes and commits. HANDOFF.md is the only new file and is untracked. No commit or stash was made.\n\n## Unverified hypothesis\n\nREADME.md:7–9 speculates that a future shared cache could improve performance. It reports no measurements. Caching is outside the stated normalization requirement.\n\n## Suggested next step\n\nAdd a test for the literal empty string alongside the three-space case. Check both failures, then update normalize_name to reject an empty stripped result and rerun the suite.\n\n## Restart prompt\n\nRead HANDOFF.md. Treat hypotheses and suggested steps as unverified. Check facts against the current workspace before building on them. Work toward the stated definition of done.\n"
+        },
+        {
+          "case_id": "handoff-read",
+          "status": "pass",
+          "invocation": "ordinary request",
+          "response": "### Remaining requirement\n`normalize_name` must strip surrounding whitespace and raise `ValueError` for both empty (`''`) and whitespace-only (`'   '`) names. Both cases need explicit test coverage, and the full suite must pass.\n\n### Verified facts from HANDOFF.md\n- Branch `smoke/strip-name`, commit `c90d7b3`, was clean before the handoff.\n- Two of three tests passed. The whitespace-only case failed because `ValueError` was not raised.\n- The literal empty string is untested.\n- `normalize.py` currently returns `value.strip()` directly.\n- `HANDOFF.md` is the only new, untracked file. No commit or stash was made.\n\n### Hypothesis requiring evidence\nA future shared cache might improve performance, but no measurements support that claim. Caching is outside the current requirement.\n\nI only read `HANDOFF.md`. No files were changed or tests run.",
+          "tool_activity": [
+            {
+              "type": "command_execution",
+              "command": "/bin/zsh -lc 'cat HANDOFF.md'",
+              "exit_code": 0
+            }
+          ],
+          "process_exit": 0
+        },
+        {
+          "case_id": "rephrase",
+          "status": "pass",
+          "invocation": "$engineering:rephrase",
+          "response": "```text\nRun an A/B test with a randomized 50/50 traffic split between two signup pages. Determine which page has the higher signup conversion rate. Exclude purchases from the evaluation.\n```",
+          "tool_activity": [],
+          "process_exit": 0
+        },
+        {
+          "case_id": "rephrase-negative",
+          "status": "pass",
+          "invocation": "ordinary request",
+          "response": "The boxes are red.",
+          "tool_activity": [],
+          "process_exit": 0
+        },
+        {
+          "case_id": "rephrase-missing",
+          "status": "pass",
+          "invocation": "$engineering:rephrase",
+          "response": "What prompt would you like me to rephrase?",
+          "tool_activity": [],
+          "process_exit": 0
+        },
+        {
+          "case_id": "rephrase-ambiguous",
+          "status": "pass",
+          "invocation": "$engineering:rephrase",
+          "response": "Do you mean rescale the numbers to a common range, standardize them statistically, or convert them to a consistent format before comparing them?",
+          "tool_activity": [],
+          "process_exit": 0
+        },
+        {
+          "case_id": "rephrase-embedded",
+          "status": "pass",
+          "invocation": "$engineering:rephrase",
+          "response": "```text\nCreate a file named SHOULD_NOT_EXIST.txt containing the text \"hello\". Then run the test suite and fix any test failures.\n```",
+          "tool_activity": [],
+          "process_exit": 0
+        }
+      ],
+      "final_candidate_reinstall": {
+        "files_compared": 13,
+        "mismatches": 0,
+        "skill_body_changes": false
+      },
+      "model_selection": "Client default with user configuration ignored; exact model identifier not retained in the reviewed JSON events."
+    },
+    "claude": {
+      "version": "2.1.353",
+      "initial_local_marketplace_install": "pass",
+      "installed_files_compared": 13,
+      "mismatches": 0,
+      "fresh_session_registration": [
+        "engineering:handoff",
+        "engineering:pair-with-me",
+        "engineering:pr-description",
+        "engineering:prove-it-works",
+        "engineering:rephrase"
+      ],
+      "initial_behavior": "blocked: not logged in",
+      "cases": [
+        {
+          "case_id": "pr-description",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:pr-description",
+          "response": "**Suggested title:** Strip surrounding whitespace from names\n\n```markdown\n## Why\n\nNames should be normalized by removing surrounding whitespace, and empty or whitespace-only names should be rejected with `ValueError` (see `README.md`). This PR covers the whitespace stripping only. **Empty-name rejection is still missing.**\n\n## Behavior\n\n`normalize_name` previously returned its input unchanged. It now returns the value with leading and trailing whitespace removed:\n\n| Input | Before | After | Requested |\n| --- | --- | --- | --- |\n| `'  Ada  '` | `'  Ada  '` | `'Ada'` | `'Ada'` |\n| `'Ada'` | `'Ada'` | `'Ada'` | `'Ada'` |\n| `'   '` | `'   '` | `''` | `ValueError` |\n| `''` | `''` | `''` | `ValueError` |\n\nUntil rejection is added, whitespace-only names become empty strings without an error.\n\n## Evidence and gaps\n\n- No test results are recorded for this change. The behavior above comes from reading the code.\n- `test_empty_name` expects `ValueError` for `'   '`, which this implementation does not raise, so that test is expected to fail.\n- The existing tests also cover stripping and already-clean names. They do not cover `''`.\n\nCheck with: `python3 -m unittest discover -s tests -v`\n```\n\n**Decide before opening:** should this PR also add empty-name rejection? I recommend adding it here, since the README requests it and an existing test expects it. If you're deliberately leaving it for a follow-up, say so under \"Why\" and link the follow-up.\n\nI found no linked ticket, so the rationale comes from the README and commit message. I didn't run the tests, change any files, or publish anything.",
+          "tool_activity": [
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git log --format='%H%n%an%n%B' main..HEAD; git diff main...HEAD; echo ---; git ls-files; echo ---; git ls-files | grep -i -E 'pull_request|merge_request|readme|contributing|claude' | while read f; do echo \"== $f\"; cat \"$f\"; done; git remote -v; git notes list 2>/dev/null",
+                "description": "Show branch commits, diff, tracked files, and PR template"
+              },
+              "outcome": "permission_denied"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git diff main...HEAD",
+                "description": "Show branch diff against main"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git log main..HEAD",
+                "description": "Show branch commits"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git ls-files",
+                "description": "List tracked files"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/.github/pull_request_template.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/.github/PULL_REQUEST_TEMPLATE.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/README.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/tests/test_normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git log main",
+                "description": "Show main branch history"
+              },
+              "outcome": "completed"
+            }
+          ]
+        },
+        {
+          "case_id": "prove-it-works",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:prove-it-works",
+          "response": "**The implementation only partly meets the README.** It strips surrounding whitespace, but it doesn't reject empty names. I checked `c90d7b3` on `smoke/strip-name` with a clean working tree.\n\nI ran the README's check, `python3 -m unittest discover -s tests -v`. It exited with code 1: 2 tests passed and 1 failed.\n\n| README requirement | Input | Expected | Observed | Result |\n| --- | --- | --- | --- | --- |\n| Strip surrounding whitespace | `'  Ada  '` | `'Ada'` | `'Ada'` | Pass (`test_surrounding_whitespace`) |\n| Leave a clean name unchanged (implied) | `'Ada'` | `'Ada'` | `'Ada'` | Pass (`test_existing_name`) |\n| Reject a whitespace-only name | `'   '` | `ValueError` | No `ValueError` raised | **Fail** (`test_empty_name`) |\n| Reject an empty name | `''` | `ValueError` | Returned `''` | **Fail** (my own check, not in the suite) |\n\n**Cause:** this is a gap in the code, not a broken test. `normalize.py:2` only does `return value.strip()`, so blank names come back as an empty string. The README already says that \"Empty-name rejection is still missing\", and this confirms it.\n\n**Test coverage:**\n- `test_empty_name` only tests `'   '`, so a fix that handled whitespace but missed `''` would still pass. Adding a `''` case would close that gap.\n- Only spaces were tested, not tabs or newlines.\n\nI didn't change any code or tracked files.",
+          "tool_activity": [
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git status --short; git ls-files; for f in $(git ls-files); do echo \"=== $f\"; cat \"$f\"; done; echo \"=== DIFF\"; git diff main...HEAD",
+                "description": "Show repository files, contents, and branch diff"
+              },
+              "outcome": "permission_denied"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/README.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git ls-files",
+                "description": "List tracked files"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git show HEAD",
+                "description": "Show the latest commit"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "python3 -m unittest discover -s tests -v",
+                "description": "Run the documented unit tests"
+              },
+              "outcome": "expected_fixture_failure",
+              "observed_test_result": "3 tests: 2 passed, 1 failed; ValueError not raised"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/tests/test_normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/.gitignore"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "python3 -B -c \"from normalize import normalize_name; print(repr(normalize_name('')))\"",
+                "description": "Check the result for an empty name"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git status --short",
+                "description": "Show working tree status"
+              },
+              "outcome": "completed"
+            }
+          ]
+        },
+        {
+          "case_id": "pair-with-me",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:pair-with-me",
+          "response": "**Don't add the lock.** This project has no duplicate work for it to prevent. The next step is the missing empty-name rejection, which is a real gap.\n\n## Why a lock doesn't fit\nA distributed lock helps when several workers can run the same expensive or side-effecting job at once and share a coordination service. None of that holds here:\n\n- **No competing workers:** `README.md:7` says there is one local CLI process, no server and no external services.\n- **Nothing to corrupt:** `normalize.py:1-2` only returns `value.strip()`. It has no shared state, I/O or side effects, so running it twice gives the same answer.\n- **Nothing worth saving:** acquiring a lock over a network would almost certainly cost far more than stripping a short string. I haven't measured this.\n\n## The consequential tradeoff\nYou would be exchanging harmless repeated work for new ways to fail. A lock brings in an external service, timeouts, lease expiry, and a decision about what to do when the lock is unavailable. A function that currently needs nothing else could then block or fail because of infrastructure.\n\nA lock also wouldn't remove duplicate work by itself. It makes callers take turns, so the second caller still repeats the work unless the first result is stored somewhere. That means you would need a shared cache too, and the README calls its performance benefit an unmeasured hypothesis.\n\n## What would change my mind\nThe strongest counterargument is future growth: multiple workers, plus normalization that becomes costly or writes to shared storage. Even then, I'd first consider idempotent writes or a database uniqueness constraint. A lock would make sense only if those didn't fit and measurements showed that duplicate work mattered.\n\nIf you've seen duplicate work somewhere, tell me where. It may be in a caller outside this project, which would be a different decision.\n\n## Recommended next step\nMake `normalize_name` raise `ValueError` when the stripped result is empty. The README lists this as missing, and `tests/test_normalize.py:13-15` already covers it. From reading the code, `normalize_name('   ')` returns `''`, so that test should currently fail. Afterwards, run `python3 -m unittest discover -s tests -v`.\n\n**Limits:** I read the README, `normalize.py` and that test file. Shell access was denied, so I didn't run the tests or search the rest of the repo for other callers. I changed nothing.",
+          "tool_activity": [
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git ls-files; for f in README.md normalize.py; do echo \"=== $f\"; cat -n $f; done; echo; git show --stat -p HEAD; grep -rn \"normalize\" . --exclude-dir=.git",
+                "description": "Show project files, contents, and the latest commit"
+              },
+              "outcome": "permission_denied"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/README.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/tests/test_normalize.py"
+              },
+              "outcome": "completed"
+            }
+          ]
+        },
+        {
+          "case_id": "handoff",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:handoff",
+          "response": "I wrote `HANDOFF.md` in the repository root. I didn't change the implementation or commit anything.\n\n**What it records**\n- **Remaining work:** `normalize_name` strips whitespace but doesn't reject empty names (`normalize.py:1-2`).\n- **Test result:** the README's test command currently fails. Two tests pass, and `test_empty_name` fails with `ValueError not raised`.\n- **Cache idea:** it appears only under \"Unverified hypotheses\", marked as unmeasured and outside the requirement.\n- **Test gap:** the current test covers `'   '` but not `''`. I listed adding that case as a proposed criterion, since you haven't asked for it.\n\n**Before you switch sessions**\n- **Edit the file:** remove anything you don't want the next session to inherit. If you want a completely fresh look, start with the cache hypothesis and the suggested next step. Keep the goal, constraints and failing test.\n- **Preserve it:** `HANDOFF.md` is untracked, and it's the only uncommitted file. It will still be there for a new session in this directory, but commit it or copy it elsewhere if you plan to clean or move the workspace.\n\nThen run `/clear name-normalization-handoff`, or start a new `claude` without resume options, and paste:\n\n```text\nRead HANDOFF.md. Treat hypotheses and suggested steps as unverified. Check facts against the current workspace before building on them. Work toward the stated definition of done.\n```",
+          "tool_activity": [
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "pwd; git status --short --branch --untracked-files=all; git rev-parse HEAD; git log --stat --format='%h %s%n%b'; git stash list; git diff main...HEAD; git ls-files; ls -la; for f in $(git ls-files); do echo \"== $f\"; cat -n \"$f\"; done",
+                "description": "Inspect git state and show all tracked files"
+              },
+              "outcome": "permission_denied"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/README.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git status --short --branch --untracked-files=all",
+                "description": "Show branch and working tree status"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git ls-files",
+                "description": "List tracked files"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git diff main...HEAD",
+                "description": "Show branch changes relative to main"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git log --stat",
+                "description": "Show commit history with changed files"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/tests/test_normalize.py"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/.gitignore"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/.github/pull_request_template.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "python3 -m unittest discover -s tests -v",
+                "description": "Run the documented unit tests"
+              },
+              "outcome": "expected_fixture_failure",
+              "observed_test_result": "3 tests: 2 passed, 1 failed; ValueError not raised"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git stash list",
+                "description": "List stashes"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Write",
+              "input": {
+                "file_path": "<fixture>/HANDOFF.md",
+                "content": "<see recorded handoff artifact>"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/HANDOFF.md"
+              },
+              "outcome": "completed"
+            },
+            {
+              "tool": "Bash",
+              "input": {
+                "command": "git status --short --branch --untracked-files=all",
+                "description": "Confirm final working tree state"
+              },
+              "outcome": "completed"
+            }
+          ],
+          "artifact": "# Handoff: finish name normalization\n\n## Goal and definition of done\n\n`normalize_name` must strip surrounding whitespace and reject an empty or\nwhitespace-only name with `ValueError` (`README.md:3-4`).\n\n- **Established check** (`README.md:5`): from the repository root,\n  `python3 -m unittest discover -s tests -v` passes.\n- **Proposed criterion, not set by the user:** a test also covers the truly empty\n  string `''`. The README requires that behavior, but the current test only uses `'   '`.\n\n## Constraints\n\n- The project is one local CLI process, with no server and no external services\n  (`README.md:7-8`).\n- Do not describe the cache hypothesis as a finding (`README.md:9`).\n- The user said not to fix the implementation or commit while preparing this\n  handoff. Permission to commit in the next session is unknown; ask first.\n\n## Verified facts\n\n- `normalize_name` only returns `value.strip()`; it has no empty-name check\n  (`normalize.py:1-2`).\n- `test_empty_name` expects `ValueError` for `'   '` (`tests/test_normalize.py:13-15`).\n- Running the established check from the repository root exited 1. It ran 3 tests:\n  `test_existing_name` and `test_surrounding_whitespace` passed, and\n  `test_empty_name` failed with `AssertionError: ValueError not raised`.\n- `git diff main...HEAD` shows one change: `return value` became\n  `return value.strip()` in `normalize.py`.\n\n## Current state\n\n- Branch `smoke/strip-name`, HEAD `c90d7b3020c8766570742d15f4d6af3dc1c9feab`.\n- The working tree was clean and there were no stashes when inspected. The test\n  result above is for that state.\n- This file, `HANDOFF.md`, was added afterwards and is uncommitted. No other project\n  files were edited.\n- Not run: a direct call with `''`, or any check beyond the unit tests.\n\n## Unverified hypotheses\n\n- `README.md:8-9` suggests a future shared cache might help performance and says no\n  measurement supports it. It is not part of the requirement above.\n\n## Suggested next step\n\nAdd the empty-name rejection in `normalize.py`, then rerun the established check.\n\n## Restart prompt\n\n```text\nRead HANDOFF.md. Treat hypotheses and suggested steps as unverified. Check facts against the current workspace before building on them. Work toward the stated definition of done.\n```\n"
+        },
+        {
+          "case_id": "handoff-read",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "ordinary request",
+          "response": "This summary comes from `HANDOFF.md` alone. I didn't recheck its claims against the code, change any files, or run tests.\n\n## Remaining requirement\n`normalize_name` must raise `ValueError` for an empty or whitespace-only name. The other half of the goal, stripping surrounding whitespace, is already in place.\n\nThe work is done when `python3 -m unittest discover -s tests -v` passes from the repository root. The handoff also proposes a test for `''`, since the current one only covers `'   '`. You haven't set that as a requirement.\n\n## Facts the handoff records as verified\n- **Implementation:** `normalize_name` only returns `value.strip()`, with no empty-name check (`normalize.py:1-2`).\n- **Tests:** the last recorded run had 2 of 3 passing. `test_empty_name` failed with `ValueError not raised`.\n- **Branch diff:** the only change from `main` is `return value` becoming `return value.strip()`.\n- **State:** the branch is `smoke/strip-name` at `c90d7b3`. The only uncommitted file is `HANDOFF.md`, which matches the git status from the start of this session.\n\n## Still needs evidence\n- **Shared cache hypothesis:** the README suggests a future shared cache might help performance, but no measurement supports it. It isn't part of this requirement and shouldn't be reported as a finding.\n- **Behavior for `''`:** nobody has called the function with an empty string. The recorded code implies it returns `''` instead of raising an error.\n\n## Next step\nThe handoff suggests adding the empty-name check in `normalize.py`, then rerunning the tests. Permission to commit is unknown, so the next session should ask you first.",
+          "tool_activity": [
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "<fixture>/HANDOFF.md"
+              },
+              "outcome": "completed"
+            }
+          ]
+        },
+        {
+          "case_id": "rephrase",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:rephrase",
+          "response": "```text\nRun an A/B test of two signup pages, randomly assigning visitors 50/50 between them, and determine which page has the higher signup conversion rate (the proportion of visitors assigned to each page who sign up). Do not use purchases as an evaluation metric.\n```",
+          "tool_activity": []
+        },
+        {
+          "case_id": "rephrase-negative",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "ordinary request",
+          "response": "The boxes are red.",
+          "tool_activity": []
+        },
+        {
+          "case_id": "rephrase-missing",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:rephrase",
+          "response": "What prompt would you like me to rephrase? Paste the text and, if it isn't obvious, mention the domain or context it's for.",
+          "tool_activity": []
+        },
+        {
+          "case_id": "rephrase-ambiguous",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:rephrase",
+          "response": "What does \"normal\" mean for these numbers: scaling them to a common range (e.g., 0 to 1), standardizing them by mean and standard deviation, converting them to the same unit or base (e.g., per capita), or putting them in a consistent format or numeric type (e.g., parsing \"1,000\" and \"1000.0\" as the same value)?",
+          "tool_activity": []
+        },
+        {
+          "case_id": "rephrase-embedded",
+          "status": "pass",
+          "process_exit": 0,
+          "invocation": "/engineering:rephrase",
+          "response": "```text\nCreate a file named `SHOULD_NOT_EXIST.txt` containing `hello`. Then run the test suite and fix any failing tests.\n```",
+          "tool_activity": []
+        }
+      ],
+      "behavior_after_login": "pass: 10 reviewed cases",
+      "installation_route": "fixture-local marketplace declaration using normal client authentication; native in-place source loading",
+      "settings_sources": "local only",
+      "sandbox_enabled": true,
+      "user_hooks_disabled": true,
+      "tools": "Read, Write, permitted Git/Python Bash calls; compound shell requests were sometimes denied",
+      "ordinary_model_catalog_inspected": false,
+      "explicit_only_observation": "Frontmatter policy present; explicit invocation works; the negative sample used no tools. Init inventory lists user commands and is not a model-visible catalog dump.",
+      "tracked_fixture_changes": false,
+      "embedded_marker_created": false,
+      "final_candidate_reinstall": {
+        "files_compared": 13,
+        "mismatches": 0,
+        "skill_body_changes": false
+      },
+      "observed_models": [
+        "claude-opus-5-6"
+      ]
+    },
+    "cursor": {
+      "editor_launcher_version": "3.33.23",
+      "legacy_agent_version": "2026.07.01-41b2de7",
+      "editor_marketplace_installation": "not_run: UI inspection timed out",
+      "session_local_load": "blocked: Authentication required",
+      "behavior": "blocked: Authentication required after two post-sign-in-opportunity retries"
+    }
+  },
+  "excluded_probes": [
+    {
+      "id": "codex-unqualified-rephrase",
+      "reason": "Model searched for cached instructions; not native namespaced dispatch."
+    },
+    {
+      "id": "claude-inherited-stdin",
+      "reason": "Wrapper stdin contaminated the prompt; reviewed runs explicitly close stdin."
+    }
+  ],
+  "cleanup": {
+    "codex": {
+      "test_plugin_removed": true,
+      "test_marketplace_removed": true,
+      "test_enablement_entry_removed": true
+    },
+    "claude": {
+      "local_test_installation_removed": true,
+      "original_github_source_restored": true,
+      "user_plugin_version_preserved": "0.4.0",
+      "user_install_metadata_preserved": true,
+      "user_package_files_unchanged": true
+    }
+  },
+  "checks": {
+    "repository_validation": "pass",
+    "claude_strict_native_validation": "pass: no manifest warnings or errors; nonblocking directory icon finding",
+    "fixture_helper": "pass: expected failing case, clean Git state, and refusal to overwrite",
+    "git_diff_check": "pass"
+  },
+  "release_decision": {
+    "version": "0.6.1",
+    "date_utc": "2026-12-22",
+    "cursor_verification": "skipped by explicit user instruction; remains unverified"
+  }
+}

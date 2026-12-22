@@ -2,7 +2,9 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.6.0 is a preview release. See the [compatibility notes](../../docs/compatibility.md) for host verification.
+Version 0.6.1 is a preview release. Installed-host checks cover five workflows in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md). Cursor verification is skipped for this release and remains unverified. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
+
+Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, then `/plugin install engineering@decodedskills`. In a terminal, use `claude plugin marketplace add viral810/decodedskills` followed by `claude plugin install engineering@decodedskills`.
 
 ## Skills
 
@@ -26,7 +28,7 @@ After loading the plugin, ask your agent:
 - “Use pair-with-me to assess whether this retry design needs a distributed lock.”
 - “Use handoff to write HANDOFF.md so a fresh session can investigate this failure without inheriting our suspected cause.”
 
-See the [rephrase README](skills/rephrase/README.md) for all eight usage examples. Explicitly invoke `$rephrase` in Codex or `/engineering:rephrase` in Claude Code, followed by the prompt to rewrite. It returns a single copyable prompt and stops. It works across domains, preserves the user's requirements, and asks for clarification when choosing a technical term would change the meaning. No particular tool or service is required.
+See the [rephrase README](skills/rephrase/README.md) for all eight usage examples. Explicitly invoke `$engineering:rephrase` in Codex or `/engineering:rephrase` in Claude Code, followed by the prompt to rewrite. It returns a single copyable prompt and stops. It works across domains, preserves the user's requirements, and asks for clarification when choosing a technical term would change the meaning. No particular tool or service is required.
 
 Automatic invocation is disabled through Codex's `agents/openai.yaml` policy and the `disable-model-invocation` frontmatter used by compatible hosts. Other hosts must honor an equivalent setting to enforce explicit-only discovery; the skill also instructs the model to require intentional invocation. See its [validation record](../../docs/validation/rephrase.md) for the limits of current checks.
 
@@ -44,9 +46,9 @@ Install from the `decodedskills` marketplace as `engineering@decodedskills`. See
 
 `handoff` writes and checks a short file with the goal, constraints, verified facts, workspace state, supported exclusions, optional hypotheses, and a suggested next step. Edit out assumptions you want reconsidered, preserve code in Git, then start a fresh session with the supplied prompt. It does not commit, stash, or clear the session automatically. File tools are required; Git and shell tools improve the evidence but are optional with explicit gaps. See its [validation record](../../docs/validation/handoff.md).
 
-Invoke `taskforce` with `$taskforce` in Codex, `/engineering:taskforce` in Claude Code, or by explicitly naming the skill on another host. Try this request.
+Invoke `taskforce` with `$engineering:taskforce` in Codex, `/engineering:taskforce` in Claude Code, or by explicitly naming the skill on another host. Try this request.
 
-> $taskforce Implement the JSON invoice export we discussed. Keep the existing CSV endpoint. Use at most two workers. Verify that a missing status renders as “Unknown” and that CSV still works. No release.
+> $engineering:taskforce Implement the JSON invoice export we discussed. Keep the existing CSV endpoint. Use at most two workers. Verify that a missing status renders as “Unknown” and that CSV still works. No release.
 
 The lead shows the plan before dispatch and checks the combined result. Workers use direct replies when available. Otherwise the lead passes questions and answers between workers, using later assignments for hosts that only return final results. Add “plan only” to stop before launch. The skill also stops at a plan if execution is restricted, dispatch or result collection is unavailable, or the work cannot justify two independent assignments. See [host guidance](skills/taskforce/references/hosts.md).
 

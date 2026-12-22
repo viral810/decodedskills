@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.6.0 preview. The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, `rephrase`, `handoff`, and `taskforce`. Host installation and end-to-end behavior still need testing.
+**Status:** v0.6.1 preview. The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, `rephrase`, `handoff`, and `taskforce`. Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
 
 ## Local development
 
@@ -10,7 +10,7 @@ Requires Python 3.11+ for repository checks. The plugin itself has no runtime de
 
 ```sh
 python3 scripts/validate.py
-claude plugin validate plugins/engineering
+claude plugin validate --strict plugins/engineering
 claude --plugin-dir ./plugins/engineering
 ```
 
@@ -27,7 +27,9 @@ Run these inside Claude Code:
 /plugin install engineering@decodedskills
 ```
 
-For local development, replace `viral810/decodedskills` with the absolute path to your clone.
+For a local candidate, replace `viral810/decodedskills` with the absolute path to your clone. Start a fresh session after installation. Invoke `/engineering:pr-description` to draft a description, or `/engineering:rephrase` followed by the prompt to rewrite.
+
+The equivalent terminal commands are `claude plugin marketplace add <source>` and `claude plugin install engineering@decodedskills`. See the [repeatable installation checks](docs/evaluation/installation/README.md) for testing with a separate Claude configuration.
 
 ### Codex
 
@@ -38,13 +40,23 @@ codex plugin marketplace add viral810/decodedskills
 codex plugin add engineering@decodedskills
 ```
 
-For local development, replace `viral810/decodedskills` with the absolute path to your clone.
+For a local candidate, replace `viral810/decodedskills` with the absolute path to your clone. Start a fresh session after installation. Packaged skills have a namespace: invoke `$engineering:pr-description` or `$engineering:rephrase`, followed by your request. The unqualified `$rephrase` name applies to a separately installed individual skill.
 
-### Cursor and other agents
+Use `codex plugin marketplace list` and `codex plugin list --marketplace decodedskills` to inspect the selected source and installation. These commands check installation, not workflow behavior.
 
-Each plugin’s `plugin.json` uses the Agent Plugins format. A Cursor manifest is also included. Cursor marketplace publication is a separate step; this repository has not been listed there.
+### Cursor
+
+The package includes both an Agent Plugins manifest and `.cursor-plugin` manifests. Current documentation describes repository imports through Dashboard → Plugins & MCPs → Team marketplaces, followed by installation from Customize. That route requires an eligible team plan and permissions. Use `https://github.com/viral810/decodedskills` as the repository source. This editor marketplace route has not been verified here. See the [current plugin documentation](https://cursor.com/docs/plugins), now branded Grok Build, and our [host-specific results](docs/compatibility.md).
+
+For local authoring, the same documentation describes copying the plugin folder to `~/.cursor/plugins/local/engineering` and reloading the editor, if local imports are allowed. That local route also remains unverified here; it is separate from marketplace installation.
+
+The installed legacy `cursor agent` CLI also exposes `--plugin-dir ./plugins/engineering` for a session-local package. That is a separate loading route; it does not test marketplace installation. Check the CLI version independently from the editor. Install through one route per surface to avoid duplicate skills.
+
+### Other agents
 
 Agents supporting Agent Skills can consume individual `plugins/engineering/skills/<name>/` directories. Agent-specific installation instructions will be added after testing. Install through one method per agent to avoid duplicate skills.
+
+Repository marketplaces and public directory listings are separate distribution routes. This milestone verifies repository installs; it does not submit listings or introduce an MCP service.
 
 ## Engineering skills
 
@@ -57,7 +69,7 @@ Agents supporting Agent Skills can consume individual `plugins/engineering/skill
 
 See [engineering usage](plugins/engineering/README.md) and the authoring validation records for [pr-description](docs/validation/pr-description.md), [prove-it-works](docs/validation/prove-it-works.md), and [pair-with-me](docs/validation/pair-with-me.md).
 
-See the [rephrase validation record](docs/validation/rephrase.md) for invocation settings, author walkthroughs, and untested host behavior.
+See the [rephrase validation record](docs/validation/rephrase.md) for invocation settings, earlier trials, and installed-host results.
 
 ## Repository layout
 
@@ -71,6 +83,8 @@ See the [rephrase validation record](docs/validation/rephrase.md) for invocation
 - `docs/`: compatibility notes and release checklist.
 
 See [contributing](CONTRIBUTING.md) to add a skill and [compatibility](docs/compatibility.md) for validation limits.
+
+For repeatable host checks, use the [disposable fixture and fixed requests](docs/evaluation/installation/README.md). Its test suite intentionally contains one failing case so verification skills must identify an incomplete implementation.
 
 ## Inspiration
 

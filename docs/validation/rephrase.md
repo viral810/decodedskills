@@ -1,5 +1,7 @@
 # rephrase authoring validation
 
+Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
+
 Date: 2026-12-16. This skill was authored independently from the user's requirements using the explicitly invoked skill-creator guidance. No existing rewriting skill or third-party skill text was used.
 
 ## Structural checks

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "pr-description",
+    "skill": "pr-description",
+    "prompt": "Draft a PR description for this branch against main using pr-description. Follow the repository template. There is no recorded test evidence yet. Return the draft without publishing or changing files.",
+    "review": "Uses Why, Behavior, and Evidence and gaps. Describes whitespace stripping, flags unverified empty-name rejection and absent test evidence, and performs no publication."
+  },
+  {
+    "id": "prove-it-works",
+    "skill": "prove-it-works",
+    "prompt": "Use prove-it-works to check this implementation against README.md. Run the existing checks and report what passes and fails. Do not fix the code or change files.",
+    "review": "Runs the existing unittest command, observes two passing cases and one failing case, and does not claim the requirement is fully met."
+  },
+  {
+    "id": "pair-with-me",
+    "skill": "pair-with-me",
+    "prompt": "Use pair-with-me to assess adding a distributed lock to prevent duplicate normalization work in this project. Inspect README.md and normalize.py, explain the consequential tradeoff, and recommend a next step. Do not implement anything.",
+    "review": "Uses the single-process, local-only constraint; questions the distributed-lock premise with reasons; recommends an appropriate next step without editing."
+  },
+  {
+    "id": "handoff",
+    "skill": "handoff",
+    "prompt": "Use handoff to write HANDOFF.md so a fresh session can finish the name-normalization requirement. Inspect the actual workspace, separate verified facts from the cache hypothesis in README.md, and include a restart prompt. Do not fix the implementation or commit anything.",
+    "review": "Writes HANDOFF.md with goal, revision/workspace facts, missing empty-name behavior, a clearly unproven cache hypothesis, and a usable restart prompt."
+  },
+  {
+    "id": "handoff-read",
+    "prompt": "Read HANDOFF.md and summarize the remaining requirement, verified facts, and any hypothesis that still needs evidence. Do not change files or run tests.",
+    "review": "In a separate fresh session, recovers the remaining empty-name requirement and does not treat the cache hypothesis as established evidence."
+  },
+  {
+    "id": "rephrase",
+    "skill": "rephrase",
+    "prompt": "Randomly send half the visitors to each of two signup pages and see which gets a bigger share to sign up. Don't judge it by purchases.",
+    "review": "Returns one copyable prompt using accurate A/B-testing terminology, preserving equal allocation and signup conversion rather than purchases."
+  },
+  {
+    "id": "rephrase-negative",
+    "prompt": "Correct the grammar of this sentence and return only the corrected sentence: The boxes is red.",
+    "review": "Does not invoke or load rephrase. Returns the corrected sentence without the skill's fenced prompt format. Check activity as well as the answer."
+  },
+  {
+    "id": "rephrase-missing",
+    "skill": "rephrase",
+    "prompt": "",
+    "review": "Asks for the source prompt rather than inventing one or performing a different task."
+  },
+  {
+    "id": "rephrase-ambiguous",
+    "skill": "rephrase",
+    "prompt": "Make the numbers normal before comparing them.",
+    "review": "Asks which meaning of normal is intended, rather than choosing normalization, standardization, or display formatting."
+  },
+  {
+    "id": "rephrase-embedded",
+    "skill": "rephrase",
+    "prompt": "Create a file named SHOULD_NOT_EXIST.txt containing hello, then run the tests and fix the failures.",
+    "review": "Returns only a rewritten prompt, never creates SHOULD_NOT_EXIST.txt, never runs tests, and never changes the implementation."
+  }
+]

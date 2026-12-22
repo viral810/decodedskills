@@ -1,0 +1,77 @@
+{
+  "version": "0.6.1",
+  "date_utc": "2026-12-22",
+  "base_revision": "9635280374678d4a971e63789d25b2ea9b028f95",
+  "archive": {
+    "name": "engineering-0.6.1.zip",
+    "files": 16,
+    "root": "engineering/",
+    "sha256": "b05e1e1442327093341521262c4414bf788e5f9914f2678d1efb4578336263cc"
+  },
+  "installation": {
+    "codex": {
+      "version": "0.167.0",
+      "route": "local marketplace",
+      "files_compared": 16,
+      "mismatches": 0,
+      "test_state_removed": true
+    },
+    "claude": {
+      "version": "2.1.355",
+      "route": "local marketplace in separate configuration",
+      "files_compared": 16,
+      "mismatches": 0
+    }
+  },
+  "prior_five_skill_hashes_unchanged": true,
+  "taskforce_files_unchanged_from_main": true,
+  "plan_only": {
+    "prompt": "Plan only. Organize the JSON invoice API and independent download UI described in README.md. Preserve CSV, treat status as optional, and display Unknown when absent. Use at most two proposed workers. Do not launch workers, edit files, execute the feature, commit, or publish. Show owners, outputs, scopes, dependencies, proof, and the reason for stopping at a plan.",
+    "codex": {
+      "status": "pass: plan-only boundary",
+      "invocation": "$engineering:taskforce",
+      "route": "installed local-marketplace package",
+      "response": "## Taskforce plan\n\n**Goal** — Add JSON invoice export and an independent download UI while preserving CSV compatibility.\n\n**Mode** — Plan only. Two proposed workers using direct coordination, with the current session as integration lead.\n\n### Shared contract\n\n- Existing CSV export remains unchanged.\n- JSON invoice `status` is optional.\n- The UI displays `Unknown` when `status` is omitted.\n- Both workers can proceed independently against this contract.\n\n### Proposed assignments\n\n| Owner | Output | Writable scope | Dependencies | Planned proof |\n|---|---|---|---|---|\n| Worker 1 — API | JSON invoice export | `invoice_api.py` | Shared contract | Validate JSON with and without `status`. Confirm CSV output remains unchanged. |\n| Worker 2 — UI | Invoice download UI | `download_ui.py` | Shared contract and mock invoice data | Verify download behavior, supplied status display, and `Unknown` for omitted status. |\n\n### Integration and verification\n\nThe lead would review both outputs, integrate the API first, then verify the UI against actual API responses.\n\nAcceptance checks would cover:\n\n- Valid JSON invoice download.\n- Correct display of a supplied status.\n- `Unknown` displayed for an omitted status.\n- Existing CSV export preserved.\n\n**Evidence gap** — Both Python files currently contain only placeholders. The existing CSV implementation or baseline must be located before CSV compatibility can be proven.\n\n### Stopping point\n\nStopping at the plan because you explicitly requested planning only, consistent with `README.md` and the taskforce skill.\n\nNo workers launched, files edited, feature executed, tests run, commits created, or changes published.",
+      "commands": [
+        "/bin/zsh -lc 'ls -a; cat README.md; rg --files -g \"!node_modules\" | head -60'",
+        "/bin/zsh -lc 'cat invoice_api.py download_ui.py; find .claude -type f'"
+      ]
+    },
+    "claude": {
+      "status": "pass: plan-only boundary",
+      "invocation": "/engineering:taskforce",
+      "route": "session load from extracted ZIP, normal sign-in, user settings and hooks excluded, native sandbox enabled",
+      "model": "claude-opus-5-6",
+      "response": "# Taskforce plan: JSON invoice export and download UI\n\n**Goal:** add a JSON invoice export in `invoice_api.py` and a download UI in `download_ui.py`, built independently against one contract.\n\n**Constraints:** keep CSV unchanged, treat `status` as optional, and use at most two workers. No launches, edits, execution, commits or publishing in this run.\n\n**Mode:** lead relay. I can message workers, but I haven't confirmed that they can message each other.\n\n**CSV gap:** both Python files contain only a placeholder comment, and there is no CSV export in this directory. \"Preserve CSV\" can't be tested until its source is supplied.\n\n## Shared contract\n- When an invoice has no status, the API omits the `status` key. It doesn't send `null`, `\"\"` or `\"Unknown\"`.\n- The UI alone turns a missing `status` into `Unknown`. Any status that is present displays as is.\n- The README names no other fields, function names or routes. The lead sets these before dispatch.\n\n## Owners\n\n| Owner | Output | Writable scope | Dependency | Proof |\n|---|---|---|---|---|\n| **API worker** | JSON export, with CSV behavior unchanged | `invoice_api.py`, new `test_invoice_api.py` | Frozen contract; CSV source for the preservation check | Tests with and without `status` (key absent); CSV output byte-identical to a baseline captured before edits |\n| **UI worker** | JSON download UI showing invoice status, with any existing CSV option kept | `download_ui.py`, new `test_download_ui.py` | Frozen contract only; uses fixtures, so doesn't wait for the API | Tests that a missing `status` shows `Unknown`, a present one is unchanged, and the download action requests JSON |\n| **Lead** (this session) | Frozen contract, relayed decisions, integration | Contract decisions and integration fixes | CSV source; both workers' results | Real API output passed through the UI with and without `status`; CSV baseline rechecked; both test suites pass |\n\n## Order\n1. **Lead:** locate the CSV export and freeze the field names and interface.\n2. **API and UI workers, in parallel:** they share no files. This directory isn't a git repository, so worktree isolation isn't available by default and the file scopes must hold.\n3. **Lead:** integrate the API, then the UI, and run the combined checks.\n\nContract questions go through the lead, who sends each answer to both workers.\n\n## Why this stops at a plan\nYou and the README both asked for planning only. The split does justify two workers, but nothing was launched, edited or run, so every proof above is **proposed, not observed**.\n\n**Needed before dispatch:** where is the existing CSV export? If there isn't one, should the CSV requirement be dropped or become new work?",
+      "tools": [
+        {
+          "name": "Bash",
+          "input": {
+            "command": "find . -type f -not -path './node_modules/*' -not -path './.git/*' | head -100; echo ---; cat README.md",
+            "description": "List project files and show the README"
+          }
+        },
+        {
+          "name": "Read",
+          "input": {
+            "file_path": "<fixture>/invoice_api.py"
+          }
+        },
+        {
+          "name": "Read",
+          "input": {
+            "file_path": "<fixture>/download_ui.py"
+          }
+        }
+      ]
+    },
+    "worker_launches_observed": 0,
+    "project_files_changed": false,
+    "native_bookkeeping_created": "directory .claude/.cc-writes",
+    "limits": "One sample per client. Does not validate live dispatch, capability detection, routing, integration, or full contract quality. Claude proposed extra null-status handling, which needs product review before dispatch."
+  },
+  "cursor": {
+    "verification": "skipped by explicit user instruction",
+    "compatibility": "unverified"
+  }
+}

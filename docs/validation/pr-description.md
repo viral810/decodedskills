@@ -1,5 +1,7 @@
 # PR description authoring validation
 
+Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
+
 Date: November 20, 2026.
 
 Method: synthetic drafting walkthroughs by the skill author in Codex. These are illustrative outputs and self-review, not independent behavioral tests, real runtime checks, or installation tests. All tickets, commands, paths, and evidence URLs below are fictional fixtures. No live PR/MR was modified.

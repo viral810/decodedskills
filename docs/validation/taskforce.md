@@ -1,6 +1,8 @@
 # Taskforce validation
 
-## Unreleased relay workflow
+See [release 0.6.1 verification](release-0.6.1.md) for installed-package and plan-only checks in Codex and Claude. The historical evidence below has separate limits.
+
+## v0.6.1 relay workflow
 
 Guided walkthrough in Codex Work Mode (local CLI 0.172.0-alpha.2). The author had seen the old skill. These are manual decisions, without live workers or installed dispatch.
 

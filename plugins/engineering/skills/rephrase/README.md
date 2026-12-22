@@ -10,14 +10,16 @@ You invoke it intentionally. It returns one copyable prompt and stops, so you ca
 
 ## Usage
 
-In Codex, invoke `$rephrase` followed by your rough prompt:
+In Codex with the engineering plugin installed, invoke `$engineering:rephrase` followed by your rough prompt:
 
 ```text
-$rephrase
+$engineering:rephrase
 We get the same booking request twice sometimes when the phone loses signal and tries again. Make sure it doesn't reserve two rooms. Keep the API the way it is, and don't pick a new database for us.
 ```
 
 In Claude Code with the engineering plugin loaded, use `/engineering:rephrase` followed by the same prompt. In another compatible host, explicitly select the skill and supply your prompt.
+
+If you install this directory as an individual Codex skill instead of installing the plugin, its name is `$rephrase`. Use one installation route to avoid duplicates.
 
 The response uses domain terms supported by your meaning. It preserves constraints, exclusions, uncertainty, and the original language. It does not add a technology choice, implementation plan, or other requirements. The rewritten request is not executed.
 
@@ -91,6 +93,6 @@ Organise la hiérarchie des titres de ma page pour distinguer clairement le titr
 
 Automatic invocation is disabled with `policy.allow_implicit_invocation: false` for Codex and `disable-model-invocation: true` for hosts supporting that frontmatter extension. Hosts must honor these settings to enforce explicit-only discovery.
 
-The eight sampled responses were reviewed for correct terminology, preserved intent, and absence of added requirements. All met those criteria in this sample. See the [full trial record](../../../../docs/evaluation/rephrase/results.md) for methodology and the [validation record](../../../../docs/validation/rephrase.md) for structural checks and limitations. Installed-host discovery and command dispatch remain untested; these examples do not establish improved downstream model accuracy.
+The eight sampled responses were reviewed for correct terminology, preserved intent, and absence of added requirements. All met those criteria in this sample. See the [full trial record](../../../../docs/evaluation/rephrase/results.md) for methodology and the [validation record](../../../../docs/validation/rephrase.md) for historical checks. Newer [installed-host results](../../../../docs/validation/installation.md) track discovery, dispatch, and behavior separately; the examples alone do not establish host support or improved downstream model accuracy.
 
 The canonical instructions are in [SKILL.md](SKILL.md). No runtime tools or dependencies are required.

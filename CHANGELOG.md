@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — 2026-12-22 (preview)
 
+- Document repository installation separately by host, route, and package revision; correct the namespaced Codex invocation for packaged skills.
+- Add a disposable Git fixture and fixed requests for installation and behavior smoke checks, including a known failing implementation and explicit-only rewrite cases.
+- Record installed-host evidence and authentication gaps without treating structural validation as proof of working behavior.
 - Let the Taskforce lead relay worker questions and answers, including staged handoffs on hosts that only return final results. Tighten assignment prompts and verify integrated behavior.
+- Skip Cursor verification for this preview at the user's request; keep its support status unverified.
 
 ## 0.6.0 — 2026-12-19 (preview)
 
