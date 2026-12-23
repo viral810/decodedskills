@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Drop official Cursor support and its verification steps. Cursor users can install the skills through the same general route as other Agent Skills clients; the `.cursor-plugin` manifests stay so repository import remains possible.
+
 ## 0.6.1 — 2026-12-22 (preview)
 
 - Document repository installation separately by host, route, and package revision; correct the namespaced Codex invocation for packaged skills.

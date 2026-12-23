@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.6.1 is a preview release. Installed-host checks cover five workflows in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md). Cursor verification is skipped for this release and remains unverified. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
+Version 0.6.1 is a preview release. Installed-host checks cover five workflows in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md). Other agents, including Cursor, can [install the same skills](../../README.md#other-agents) but are not tested. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
 
 Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, then `/plugin install engineering@decodedskills`. In a terminal, use `claude plugin marketplace add viral810/decodedskills` followed by `claude plugin install engineering@decodedskills`.
 
