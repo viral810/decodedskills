@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-23 (preview)
 
+- Add `explain-it-back`, an explicit-only skill that checks your understanding of a change by comparing your predictions with what the code does.
+- Add `let-me-try`, an explicit-only skill that does the setup, leaves you the key piece to write, and gives hints instead of answers.
+- Add `walk-the-diff` to show unrequested changes, weakened tests, and the few places worth reading before you accept a change.
+- Publish the pain-point research behind these skills, a repeatable evaluation, and a list of open problems. A fourth skill, `break-the-loop`, did not clearly beat the plain model and is kept as an unshipped draft.
+- Describe a light workflow across all nine skills, including when to use none of them.
+- Reject skill descriptions that are not valid plain YAML in repository validation.
 - Drop official Cursor support and its verification steps. Cursor users can install the skills through the same general route as other Agent Skills clients; the `.cursor-plugin` manifests stay so repository import remains possible.
 
 ## 0.6.1 — 2026-12-22 (preview)
