@@ -1,7 +1,9 @@
----
+> Retired in 0.8.0. See [why](../../validation/guided-development.md#stress-test-of-walk-the-diff).
+
+```yaml
 name: walk-the-diff
 description: Guide the user through reading a code change before they accept it, showing what was not asked for, which tests got weaker, and the few places worth reading closely. Use when the user asks what changed, what to look at, or whether a change is OK to accept or commit. Do not run automatically after edits. Not for bug-hunting reviews or PR text.
----
+```
 
 # Walk the Diff
 

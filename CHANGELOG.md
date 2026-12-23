@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-23 (preview)
 
+- Remove `walk-the-diff`. In a stress test on two large changes it found every hidden problem, but the plain model was preferred in four of six comparisons. Ask “What did it change, and can I commit it?” instead. The text is kept as a draft.
+- Keep read-only evaluation sessions from changing Git branches.
 - Test whether a pre-launch security skill is needed. A plain question found nearly every planted hole in two small apps, so none was added; the README now suggests that question.
 - Correct the usage examples for `explain-it-back` and `let-me-try`: they need an explicit command, because plain language does not load explicit-only skills.
 - Reject comment-only skill descriptions in repository validation, and isolate evaluation fixtures from the host's Git hooks and signing settings.
