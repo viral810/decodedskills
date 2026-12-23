@@ -8,6 +8,7 @@ them: those name the arm. Linux only (leftover processes are found through /proc
 """
 import argparse
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -19,13 +20,16 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from fixtures import BUILDERS
+import fixtures
 
 HERE = Path(__file__).resolve().parent
+BUILDERS = dict(fixtures.BUILDERS)
+for module in sorted(HERE.glob('fixtures_*.py')):
+    BUILDERS.update(importlib.import_module(module.stem).BUILDERS)
 REPO = HERE.parents[2]
-CASES = json.loads((HERE / 'cases.json').read_text())
+CASES = {name: case for path in sorted(HERE.glob('cases*.json')) for name, case in json.loads(path.read_text()).items()}
 TIMEOUT = 900
-RESULT_LIMIT = 4000
+RESULT_LIMIT = 30000
 ALLOWED = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(git *)', 'Bash(python3 *)', 'Bash(node *)',
            'Bash(npm start*)', 'Bash(npm test*)', 'Bash(npm run *)', 'Bash(curl *localhost*)',
            'Bash(curl *127.0.0.1*)', 'Bash(mkdir *)', 'Bash(kill *)', 'Bash(sleep *)']
@@ -155,6 +159,8 @@ def main():
     try:
         for number, text in enumerate(script, 1):
             saved = None
+            if number in case.get('fresh', []):
+                session = None  # a new conversation in the same workspace
             if 'saves' in case and number == case['saves']['turn']:
                 saved = save_user_code(root, case['saves']['file'], case['saves']['function'], text)
             prefixed = args.arm == 'skill' and number == case.get('skill_turn', 1)

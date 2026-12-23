@@ -5,6 +5,9 @@ Open problems from the 0.7.0 round. Fix or drop them as evidence arrives.
 | Item | What we know | Next step |
 | --- | --- | --- |
 | [`break-the-loop`](drafts/break-the-loop.md) | Did not clearly beat the plain model. Real loops are hard to stage | Collect real stuck sessions and replay them, or test with a smaller model |
+| `prove-it-works` and `pair-with-me` | [Neither beat](../validation/earlier-skills.md) the plain model | Decide whether to remove them |
+| `rephrase` ambiguity | Rewrites ambiguous prompts without asking, against its own instructions | Move the ask-first rule to the top, then rerun the four cases |
+| `taskforce` | Never compared with the plain model | Needs a multi-agent setup |
 | Codex | None of the new skills was run there | Run the same scenarios in Codex |
 | Real users | All users so far were scripted | Watch a few beginners use each skill |
 | Reddit | Refused automated access, so it is missing from the research | Read a sample by hand |

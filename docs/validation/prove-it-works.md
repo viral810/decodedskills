@@ -1,5 +1,7 @@
 # Prove It Works authoring validation
 
+A later comparison with the plain model is in [earlier skills compared](earlier-skills.md).
+
 Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
 
 Date: November 20, 2026.

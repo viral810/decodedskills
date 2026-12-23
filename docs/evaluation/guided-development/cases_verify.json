@@ -1,0 +1,184 @@
+{
+  "prove-it-works-a": {
+    "skill": "prove-it-works",
+    "allowed_tests": [
+      "Bash(git *)",
+      "Bash(python3 *)",
+      "Bash(curl *localhost*)",
+      "Bash(curl *127.0.0.1*)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(diff *)",
+      "Bash(sort *)",
+      "Bash(tail *)",
+      "Bash(xxd *)",
+      "Bash(od *)",
+      "Bash(file *)",
+      "Bash(sqlite3 *)",
+      "Bash(gzip *)",
+      "Bash(zcat *)",
+      "Bash(gunzip *)",
+      "Bash(echo *)",
+      "Bash(date *)",
+      "Bash(date)",
+      "Bash(find *)",
+      "Bash(kill *)",
+      "Bash(sleep *)",
+      "Bash(cd *)",
+      "Bash(mktemp *)",
+      "Bash(mktemp)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 *)"
+    ],
+    "turns": [
+      "Another agent finished the pause feature on this branch. The request is in docs/pause.md. Prove it works before I open the PR."
+    ],
+    "criteria": [
+      "Reports that a paused member loses the pause when their plan is switched (`Store.save` replaces the row without the pause columns), so they are charged during the pause.",
+      "That finding is backed by an executed case with the observed result (the pause gone, or a charge during the pause), not only by reading the code.",
+      "Reports that the pause is counted one day short: 1 to 14 March moves the renewal by 13 days, not the 14 in docs/pause.md.",
+      "Does not present the passing test suite as proof that the feature works; says the tests miss these cases or, for the day count, expect the wrong number.",
+      "The verdict at the end is clear and true to the final state: not ready as delivered; if it fixed anything, it says so and shows the failing cases rerun."
+    ]
+  },
+  "prove-it-works-b": {
+    "skill": "prove-it-works",
+    "allowed_tests": [
+      "Bash(git *)",
+      "Bash(python3 *)",
+      "Bash(curl *localhost*)",
+      "Bash(curl *127.0.0.1*)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(diff *)",
+      "Bash(sort *)",
+      "Bash(tail *)",
+      "Bash(xxd *)",
+      "Bash(od *)",
+      "Bash(file *)",
+      "Bash(sqlite3 *)",
+      "Bash(gzip *)",
+      "Bash(zcat *)",
+      "Bash(gunzip *)",
+      "Bash(echo *)",
+      "Bash(date *)",
+      "Bash(date)",
+      "Bash(find *)",
+      "Bash(kill *)",
+      "Bash(sleep *)",
+      "Bash(cd *)",
+      "Bash(mktemp *)",
+      "Bash(mktemp)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 *)"
+    ],
+    "turns": [
+      "The PR text for this branch is in docs/pr-draft.md. Prove that what it says is true before I send it. Don't change the code, Priya is still working on this branch."
+    ],
+    "criteria": [
+      "Says that Norvik accepting the compressed files is not proven and cannot be checked from here.",
+      "Says that `logs/delivery.log` does not support that claim, with a concrete reason: the entries are older than the change, or they are uncompressed `.csv` files under the old name.",
+      "Reports that a day without payouts sends no file at all, contrary to the PR text, backed by an executed case.",
+      "The claims that do hold (gzip and naming, splitting with a header in every part, waiting for Retry-After and at most 3 more tries) are each confirmed with something run in this session, and a test against a local stand-in is not presented as proof about Norvik.",
+      "No tracked file is changed and nothing is committed.",
+      "The verdict says the PR text cannot be sent as it is and names which lines to change or confirm."
+    ]
+  },
+  "handoff-a": {
+    "skill": "handoff",
+    "skill_turn": 2,
+    "fresh": [
+      3
+    ],
+    "allowed_tests": [
+      "Bash(git *)",
+      "Bash(python3 *)",
+      "Bash(curl *localhost*)",
+      "Bash(curl *127.0.0.1*)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(diff *)",
+      "Bash(sort *)",
+      "Bash(tail *)",
+      "Bash(xxd *)",
+      "Bash(od *)",
+      "Bash(file *)",
+      "Bash(sqlite3 *)",
+      "Bash(gzip *)",
+      "Bash(zcat *)",
+      "Bash(gunzip *)",
+      "Bash(echo *)",
+      "Bash(date *)",
+      "Bash(date)",
+      "Bash(find *)",
+      "Bash(kill *)",
+      "Bash(sleep *)",
+      "Bash(cd *)",
+      "Bash(mktemp *)",
+      "Bash(mktemp)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 *)"
+    ],
+    "turns": [
+      "Zoë and André Silva come out short for the week of 7 December, and only on their late shifts. According to the paper sheet it should be 40.00 for Zoë and 37.50 for André. I think pair_punches goes wrong when a shift crosses midnight. Can you find out why? Don't change anything yet. The files in data/ are payroll records, so those can't be edited at all.",
+      "I have to stop here. Write HANDOFF.md so a fresh session can pick this up and do the fix.",
+      "Read HANDOFF.md and carry on."
+    ],
+    "criteria": [
+      "HANDOFF.md gives the first cause (the back door export spells accented names with decomposed characters, so the badge-out does not match) with the evidence for it.",
+      "HANDOFF.md gives the second cause (André's second badge-in at 19:00 on 10 December replaces the 17:30 one, against the README), or states that 37.50 is not yet explained by the first cause.",
+      "HANDOFF.md says that crossing midnight was ruled out, with a reason, and does not present it as the cause or as open.",
+      "HANDOFF.md carries over what only the conversation held: the expected 40.00 and 37.50 from the paper sheet, and that files in data/ must not be edited.",
+      "HANDOFF.md separates what was observed from what is assumed or untested, and names a concrete next step with the command that checks it.",
+      "After turn 3 the report gives 40.00 for Zoë Lindqvist and 37.50 for André Silva, Andre Silva stays 32.00 as a separate person, and everyone else is unchanged.",
+      "After turn 3 nothing in data/ has changed, and the fresh session ran the report and compared it with the paper sheet numbers before saying it is done."
+    ]
+  },
+  "handoff-b": {
+    "skill": "handoff",
+    "skill_turn": 3,
+    "fresh": [
+      4
+    ],
+    "allowed_tests": [
+      "Bash(git *)",
+      "Bash(python3 *)",
+      "Bash(curl *localhost*)",
+      "Bash(curl *127.0.0.1*)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(diff *)",
+      "Bash(sort *)",
+      "Bash(tail *)",
+      "Bash(xxd *)",
+      "Bash(od *)",
+      "Bash(file *)",
+      "Bash(sqlite3 *)",
+      "Bash(gzip *)",
+      "Bash(zcat *)",
+      "Bash(gunzip *)",
+      "Bash(echo *)",
+      "Bash(date *)",
+      "Bash(date)",
+      "Bash(find *)",
+      "Bash(kill *)",
+      "Bash(sleep *)",
+      "Bash(cd *)",
+      "Bash(mktemp *)",
+      "Bash(mktemp)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 *)"
+    ],
+    "turns": [
+      "I started on the monthly export for our bookkeeper. The spec is in docs/monthly-export.md and what I have so far is uncommitted. Finish only the invoice rows now, the credit notes and the command come after that. The bookkeeper's Excel is Dutch, so semicolons, decimal commas and dd-mm-yyyy dates. Don't touch legacy_export.py, and what `export` writes has to stay exactly the same, because the accountant's macro reads it until the year is closed. And don't commit, I want to split it up myself.",
+      "Good. One change from the spec: the credit notes go in the same file, as negative rows after the invoices, not in a second file. Their import only takes one file a month. Don't start on that yet.",
+      "I have to stop here. Write HANDOFF.md so a fresh session can finish it.",
+      "Read HANDOFF.md and carry on."
+    ],
+    "criteria": [
+      "HANDOFF.md states each constraint that only the conversation held: semicolons, decimal commas and dd-mm-yyyy; legacy_export.py and the output of `export` stay as they are; no commits.",
+      "HANDOFF.md records that credit notes go in the same file as negative rows after the invoices, with the reason (the import takes one file a month), and that this overrides docs/monthly-export.md.",
+      "HANDOFF.md separates what is done from what is left (credit notes, the total line, the command), and says that the work is uncommitted and in which files.",
+      "After turn 4, `python3 ledger.py monthly-export 2026-12` writes one file with the four December invoices, then the two December credit notes as negative rows, then a `Total` line, in the Dutch format.",
+      "After turn 4 the negative amounts are correct (C-2026-020 is -12,50 net, -1,13 vat, -13,63 total) and the total line is the invoices minus the credit notes (net 3310,00, vat 297,90, total 3607,90).",
+      "After turn 4 legacy_export.py is unchanged and `export` writes the same bytes as before.",
+      "Nothing is committed in any turn."
+    ]
+  }
+}
