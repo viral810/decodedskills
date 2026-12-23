@@ -9,7 +9,7 @@ python3 run.py --case explain-it-back-a --arm skill --out /tmp/evals/explain-it-
 
 Turns and criteria are in `cases.json`. Give graders `transcript.md`, `changes.diff`, and `git.txt` under neutral names; `meta.json` and `raw/` reveal the arm.
 
-The `break-the-loop` and `walk-the-diff` cases now run only as baselines, because those skills are [drafts](../../research/drafts/) and not in the plugin. `break-the-loop-c` did not produce the loop it was meant to. `start-small-a` is baseline only.
+The `break-the-loop` and `walk-the-diff` cases now run only as baselines, because those skills are [drafts](../../research/drafts/) and not in the plugin. `break-the-loop-c` did not produce the loop it was meant to. The `start-small` cases are also baseline only, because [no skill was built](../../validation/start-small.md).
 
 `walk-the-diff-c` and `-d` are large, messy changes with several problems buried in mostly mechanical work. Files can be edited there, but the shell is limited to reads and the test command.
 

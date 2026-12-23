@@ -75,7 +75,7 @@ This covers unreviewed volume, unrequested changes, and tests weakened to go gre
 - **Evidence:** Böckeler says AI often [goes broad instead of building working slices](https://martinfowler.com/articles/exploring-gen-ai/13-role-of-developer-skills.html). Osmani recommends [chunks small enough to understand](https://addyosmani.com/blog/ai-coding-workflow/). One commenter warns that a long run from a ten-line prompt gives you ["something", but not what you wanted](https://news.ycombinator.com/item?id=49949184).
 - **Counter-evidence:** Anthropic says a [plain first prompt usually works](https://code.claude.com/docs/en/best-practices). One freelancer reports that recent models [need less detail than before](https://news.ycombinator.com/item?id=49481969). We found no firsthand beginner complaint, and planning skills are already common.
 - **Strength:** weak; mostly expert advice, and the experts disagree.
-- **Addressed by:** nothing yet. A `start-small` skill is on hold until a no-skill baseline shows the problem with current models. `pair-with-me` covers choosing between designs.
+- **Addressed by:** no new skill. [In our test](../validation/start-small.md), the bigger problem was that design-changing questions came after the build, and one extra sentence in the request brought them forward. `pair-with-me` covers choosing between designs.
 
 ## Real problems without a new skill
 
