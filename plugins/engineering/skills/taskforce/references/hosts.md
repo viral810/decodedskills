@@ -11,6 +11,6 @@ Inspect available operations and permissions in this session. Don't launch probe
 
 For lead relay, map roles to actual IDs. If workers must finish before resuming, have them return partial results and questions first. For batch relay, give the next worker a scoped handoff and verify the previous writer has finished. Never launch a duplicate just to deliver a message.
 
-- [Claude Code](https://code.claude.com/en/docs/agent-teams) — use Agent Teams identities for direct messaging when enabled. Check ordinary subagents for relay capabilities.
+- [Claude Code](https://code.claude.com/docs/en/agent-teams) — use Agent Teams identities for direct messaging when enabled. Check ordinary subagents for relay capabilities.
 - [Codex](https://developers.openai.com/codex/multi-agent) — check who can target each agent ID. Parent-only messaging supports relay.
 - [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli) — parallel dispatch via `/fleet` alone proves no messaging capability. Check result collection.
