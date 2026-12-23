@@ -43,7 +43,7 @@ This covers unreviewed volume, unrequested changes, and tests weakened to go gre
 - **Evidence:** On volume: you [become a bottleneck or rubber-stamp it](https://news.ycombinator.com/item?id=45424824). On scope: an agent [exceeded the plan by 2 items, then 8, then 10](https://news.ycombinator.com/item?id=50260876), and another [made unrelated changes and continued after being told to stop](https://forum.cursor.com/t/168293). On tests: [failing tests deleted, or a failing request mocked to return 200](https://news.ycombinator.com/item?id=43497006). Kent Beck lists [unrequested functionality and disabled tests](https://tidyfirst.substack.com/p/augmented-coding-beyond-the-vibes) as warning signs. Osmani advises [reading test changes more carefully than code](https://addyosmani.com/blog/agentic-code-review/).
 - **Counter-evidence:** Some developers consider [human PR review obsolete](https://news.ycombinator.com/item?id=48848148); others [read every line](https://news.ycombinator.com/item?id=48038758). The test-tampering reports we checked date from 2025.
 - **Strength:** moderate.
-- **Addressed by:** no dedicated skill. We shipped `walk-the-diff` in 0.7.0 and [removed it](../validation/guided-development.md#stress-test-of-walk-the-diff), because asking the agent “What did it change, and can I commit it?” worked about as well. `prove-it-works` checks behavior and `pr-description` informs other reviewers.
+- **Addressed by:** no dedicated skill. We shipped `walk-the-diff` in 0.7.0 and [removed it](../validation/guided-development.md#stress-test-of-walk-the-diff), because asking the agent “What did it change, and can I commit it?” worked about as well. `pr-description` informs other reviewers.
 
 ### 4. Finishing the task without learning the skill
 
@@ -59,7 +59,7 @@ This covers unreviewed volume, unrequested changes, and tests weakened to go gre
 - **Evidence:** Agents [dismiss failing tests as pre-existing](https://news.ycombinator.com/item?id=47667843). Anthropic's documentation says Claude [stops when the work looks done](https://code.claude.com/docs/en/best-practices) unless it has a check to run. In the [2025 Stack Overflow survey](https://survey.stackoverflow.co/2025/ai), 66% named "almost right, but not quite" solutions as a frustration.
 - **Counter-evidence:** Verification can become ceremony: one user of a skill collection says [many requests do not need it](https://news.ycombinator.com/item?id=48772878).
 - **Strength:** moderate.
-- **Addressed by:** `prove-it-works` (existing).
+- **Addressed by:** no dedicated skill. `prove-it-works` was [removed in 0.9.0](../validation/earlier-skills.md): asking the agent to “prove it works before I open the PR” caught the same defects.
 
 ### 6. Lost context across long or new sessions
 
@@ -75,7 +75,7 @@ This covers unreviewed volume, unrequested changes, and tests weakened to go gre
 - **Evidence:** Böckeler says AI often [goes broad instead of building working slices](https://martinfowler.com/articles/exploring-gen-ai/13-role-of-developer-skills.html). Osmani recommends [chunks small enough to understand](https://addyosmani.com/blog/ai-coding-workflow/). One commenter warns that a long run from a ten-line prompt gives you ["something", but not what you wanted](https://news.ycombinator.com/item?id=49949184).
 - **Counter-evidence:** Anthropic says a [plain first prompt usually works](https://code.claude.com/docs/en/best-practices). One freelancer reports that recent models [need less detail than before](https://news.ycombinator.com/item?id=49481969). We found no firsthand beginner complaint, and planning skills are already common.
 - **Strength:** weak; mostly expert advice, and the experts disagree.
-- **Addressed by:** no new skill. [In our test](../validation/start-small.md), the bigger problem was that design-changing questions came after the build, and one extra sentence in the request brought them forward. `pair-with-me` covers choosing between designs.
+- **Addressed by:** no new skill. [In our test](../validation/start-small.md), the bigger problem was that design-changing questions came after the build, and one extra sentence in the request brought them forward.
 
 ## Real problems without a new skill
 

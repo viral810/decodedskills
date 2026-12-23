@@ -104,4 +104,4 @@ Rejected as defaults: always disagreeing, requiring a fixed number of flaws, man
 
 Remaining user choices include relative weight of delivery time, operational burden, latency, storage, and acceptable residual risk. Experiments can measure consequences; they cannot choose those values. Use project constraints when already supplied and ask only where a consequential priority remains unresolved.
 
-See [authoring validation](../../../../../docs/validation/pair-with-me.md) for executed experiments, the limited response rehearsal, and remaining host and independent behavioral checks. All prose is independently authored; no third-party skill text is incorporated.
+See [authoring validation](../../validation/pair-with-me.md) for executed experiments, the limited response rehearsal, and remaining host and independent behavioral checks. All prose is independently authored; no third-party skill text is incorporated.

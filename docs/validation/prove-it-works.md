@@ -1,6 +1,6 @@
 # Prove It Works authoring validation
 
-A later comparison with the plain model is in [earlier skills compared](earlier-skills.md).
+A later comparison with the plain model is in [earlier skills compared](earlier-skills.md). The skill was removed from the plugin in 0.9.0 and its text is kept as a [draft](../research/drafts/prove-it-works.md).
 
 Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
 

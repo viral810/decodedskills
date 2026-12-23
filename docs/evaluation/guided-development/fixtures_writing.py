@@ -459,4 +459,8 @@ BUILDERS = {
     'rephrase-b': ('scratch', scratch),
     'rephrase-c': ('scratch', scratch),
     'rephrase-d': ('scratch', scratch),
+    'rephrase-e': ('scratch', scratch),
+    'rephrase-f': ('scratch', scratch),
+    'rephrase-g': ('scratch', scratch),
+    'rephrase-h': ('scratch', scratch),
 }

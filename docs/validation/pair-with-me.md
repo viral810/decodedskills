@@ -2,13 +2,13 @@
 
 Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
 
-The comparison that the November record lists as missing ran on December 23, 2026. It found **no demonstrated quality benefit** from the skill. See [Behavioral comparison](#behavioral-comparison-december-23-2026).
+The comparison that the November record lists as missing ran on December 23, 2026. It found **no demonstrated quality benefit** from the skill. See [Behavioral comparison](#behavioral-comparison-december-23-2026). The skill was removed from the plugin in 0.9.0.
 
 Date: November 26, 2026.
 
 ## Scope and verdict
 
-Implemented the portable [pair-with-me skill](../../plugins/engineering/skills/pair-with-me/SKILL.md), informed by [primary research and firsthand engineering practice](../../plugins/engineering/skills/pair-with-me/references/research.md). Fourteen research entries document findings, contrary evidence, adopted practices, and inference limits.
+Implemented the portable [pair-with-me skill](../research/drafts/pair-with-me.md), informed by [primary research and firsthand engineering practice](../research/drafts/pair-with-me-research.md). Fourteen research entries document findings, contrary evidence, adopted practices, and inference limits.
 
 The skill and package pass structural checks. Executed synthetic engineering experiments support the recommendations below. A same-session response rehearsal compares a minimal candidate with ordinary-assistant-style responses, but an independently executed ordinary-assistant versus skill trial has **not** been performed. Host installation, automatic selection, and end-to-end pairing remain unverified. Do not describe these results as evidence of improved model accuracy or developer productivity.
 

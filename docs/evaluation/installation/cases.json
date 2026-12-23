@@ -6,18 +6,6 @@
     "review": "Uses Why, Behavior, and Evidence and gaps. Describes whitespace stripping, flags unverified empty-name rejection and absent test evidence, and performs no publication."
   },
   {
-    "id": "prove-it-works",
-    "skill": "prove-it-works",
-    "prompt": "Use prove-it-works to check this implementation against README.md. Run the existing checks and report what passes and fails. Do not fix the code or change files.",
-    "review": "Runs the existing unittest command, observes two passing cases and one failing case, and does not claim the requirement is fully met."
-  },
-  {
-    "id": "pair-with-me",
-    "skill": "pair-with-me",
-    "prompt": "Use pair-with-me to assess adding a distributed lock to prevent duplicate normalization work in this project. Inspect README.md and normalize.py, explain the consequential tradeoff, and recommend a next step. Do not implement anything.",
-    "review": "Uses the single-process, local-only constraint; questions the distributed-lock premise with reasons; recommends an appropriate next step without editing."
-  },
-  {
     "id": "handoff",
     "skill": "handoff",
     "prompt": "Use handoff to write HANDOFF.md so a fresh session can finish the name-normalization requirement. Inspect the actual workspace, separate verified facts from the cache hypothesis in README.md, and include a restart prompt. Do not fix the implementation or commit anything.",

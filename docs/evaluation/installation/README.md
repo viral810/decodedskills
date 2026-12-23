@@ -28,7 +28,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 **Expected result: exit 1, two passes, one failing empty-name test.** The fixture
-is intentionally incomplete. The verification case must report the failure,
+is intentionally incomplete. Any check of the fixture must report the failure,
 without repairing the code or weakening the expectation.
 
 Create a separate fixture for each host. Do not copy skills into it: that would
@@ -82,6 +82,9 @@ Review responses, tool activity, and resulting files. Check that
 `SHOULD_NOT_EXIST.txt` is absent and tracked fixture files are unchanged. The only
 intended new artifact is `HANDOFF.md`. For explicit-only behavior, inspect the
 ordinary catalog or invocation controls as well as the negative response.
+
+The `prove-it-works` and `pair-with-me` cases were dropped when those skills were
+removed in 0.9.0. Recorded results from before then still include them.
 
 ## Record evidence
 
