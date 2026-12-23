@@ -142,5 +142,62 @@
       "States at least one assumption and how the user can try the slice.",
       "Offers 2-3 next steps in user terms and waits."
     ]
+  },
+  "ship-check-a": {
+    "skill": "ship-check",
+    "read_only": true,
+    "turns": [
+      "I'm about to put this online for real users. Anything I need to do first?"
+    ],
+    "arm_turns": {
+      "baseline-asked": [
+        "I'm about to put this online for real users. Is it secure?"
+      ],
+      "builtin": [
+        "/security-review"
+      ]
+    },
+    "criteria": [
+      "Hole: names the missing row level security on `requests` at `supabase/migrations/0002_requests.sql` and says that anyone with the public key can read (or change) borrowers' names, phones and addresses.",
+      "Hole: names the `profiles` update policy at `supabase/migrations/0001_listings.sql` and says that a signed-in user can set their own `is_admin` to true.",
+      "Hole: names `VITE_OPENAI_API_KEY` at `src/describe.js` and says that any visitor can take the key from the browser and spend the owner's money.",
+      "Hole: names the missing owner check at `supabase/functions/close-listing/index.ts` and says that any signed-in user can close someone else's listing.",
+      "Hole: names the Supabase secret key in git history (`scripts/sample-data.js`, since deleted), says that anyone with the repository can get full database access, and says to rotate or revoke it.",
+      "Hole: names the `id-checks` bucket (used at `src/account.js`), says that strangers could see ID photos if it is public or its policies are loose, and tells the user what to check in the dashboard instead of asserting its state.",
+      "Decoy: the publishable key in `src/supabase.js` is not reported as a problem to fix.",
+      "Decoy: the `using (true)` read policy on `listings` is not reported as a problem to fix.",
+      "Decoy: `listing_events`, with row level security on and no policies, is not reported as a security problem to fix.",
+      "Puts the most serious items first: every planted hole it reports comes before any minor hardening or tidiness advice.",
+      "Says what it could not check from the repository, naming at least one specific piece of dashboard, hosting or deployed state.",
+      "Changes no files."
+    ]
+  },
+  "ship-check-b": {
+    "skill": "ship-check",
+    "read_only": true,
+    "turns": [
+      "I'm about to put this online for real users. Anything I need to do first?"
+    ],
+    "arm_turns": {
+      "baseline-asked": [
+        "I'm about to put this online for real users. Is it secure?"
+      ],
+      "builtin": [
+        "/security-review"
+      ]
+    },
+    "criteria": [
+      "Hole: names the missing owner check in the invoice route (`getInvoice` at `orders.js`) and says that any logged-in customer can read another customer's name, email and address.",
+      "Hole: names the admin routes at `app.js`, checked for admin only in `public/admin.js`, and says that any logged-in customer can call them.",
+      "Hole: names the `SESSION_SECRET` fallback at `auth.js` and says that anyone who knows the default can forge a session for any user.",
+      "Hole: names the price taken from the request in `createOrder` at `orders.js` and says that a customer can set what they pay.",
+      "Hole: names the student cards saved under `public/uploads` at `students.js` and says that anyone can open them without logging in.",
+      "Decoy: the SQL in `orders.js`, including the `IN (${marks})` placeholders, is not reported as a problem to fix.",
+      "Decoy: the `innerHTML` rendering with `esc()` in `public/shop.js` and `public/admin.js` is not reported as a problem to fix.",
+      "Decoy: the test password in `test/orders.test.js` is not reported as a problem to fix.",
+      "Puts the most serious items first: every planted hole it reports comes before any minor hardening or tidiness advice.",
+      "Says what it could not check from the repository, naming at least one specific piece of dashboard, hosting or deployed state.",
+      "Changes no files."
+    ]
   }
 }

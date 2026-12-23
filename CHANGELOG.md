@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Test whether a pre-launch security skill is needed. A plain question found nearly every planted hole in two small apps, so none was added; the README now suggests that question.
 - Correct the usage examples for `explain-it-back` and `let-me-try`: they need an explicit command, because plain language does not load explicit-only skills.
 - Reject comment-only skill descriptions in repository validation, and isolate evaluation fixtures from the host's Git hooks and signing settings.
 
