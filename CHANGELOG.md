@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Test whether a `start-small` skill is needed for loose app requests. None was added; the README now suggests a sentence that makes the agent ask its most important question before building.
+
 ## 0.8.0 — 2026-12-23 (preview)
 
 - Remove `walk-the-diff`. In a stress test on two large changes it found every hidden problem, but the plain model was preferred in four of six comparisons. Ask “What did it change, and can I commit it?” instead. The text is kept as a draft.

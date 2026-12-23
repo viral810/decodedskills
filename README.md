@@ -65,6 +65,7 @@ For a small change you understand, skip the skills: ask, look at the diff, run i
 | Moment | Skill |
 | --- | --- |
 | You know what you want but not the words for it | `rephrase` |
+| You have a rough idea for an app | No skill: [ask for the one question that matters](docs/validation/start-small.md#what-to-do-instead) |
 | There is a real design choice to make | `pair-with-me` |
 | You want to learn this part, not just ship it | `let-me-try` |
 | The work splits cleanly between several agents | `taskforce` |
