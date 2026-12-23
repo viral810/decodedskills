@@ -1,5 +1,7 @@
 # Handoff authoring validation
 
+A later comparison with the plain model is in [earlier skills compared](earlier-skills.md).
+
 Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
 
 Date: 2026-12-17. Independently authored from the user's supplied handoff routine using the explicitly requested skill-creator and never-block-on-the-human guidance. Official Claude Code documentation was checked for the session mechanics and attributed in the skill.

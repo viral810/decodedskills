@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compare four earlier skills with the plain model. `handoff` did better, `pr-description` barely met the bar, and `prove-it-works` and `rephrase` did not. No skill was changed.
 - Test whether a `start-small` skill is needed for loose app requests. None was added; the README now suggests a sentence that makes the agent ask its most important question before building.
 
 ## 0.8.0 — 2026-12-23 (preview)

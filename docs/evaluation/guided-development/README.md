@@ -15,4 +15,6 @@ The `break-the-loop` and `walk-the-diff` cases now run only as baselines, becaus
 
 The `ship-check` cases are read-only security reviews of apps with planted holes; all keys in them are invented. They have two extra arms: `baseline-asked` asks directly whether the app is secure, and `builtin` runs Claude Code's `/security-review`. No skill was built, so there is no `skill` arm; see the [results](../../validation/ship-check.md).
 
+`cases_verify.json` and `cases_writing.json` hold cases for four earlier skills, with their projects in the matching `fixtures_*.py` files. See the [results](../../validation/earlier-skills.md).
+
 Other results are in the [validation record](../../validation/guided-development.md).
