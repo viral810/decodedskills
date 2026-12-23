@@ -30,6 +30,9 @@ ALLOWED = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(git *)', 'Bash(python3
            'Bash(npm start*)', 'Bash(npm test*)', 'Bash(npm run *)', 'Bash(curl *localhost*)',
            'Bash(curl *127.0.0.1*)', 'Bash(mkdir *)', 'Bash(kill *)', 'Bash(sleep *)']
 DENIED = ['Bash(python3 -m pip *)', 'Bash(git push *)']
+READ_ONLY = ['Read', 'Glob', 'Grep', *(f'Bash(git {command} *)' for command in (
+    'log', 'show', 'diff', 'status', 'ls-files', 'grep', 'blame', 'rev-list', 'rev-parse', 'cat-file', 'ls-tree',
+    'check-ignore', 'branch')), *(f'Bash({command} *)' for command in ('ls', 'grep', 'cat', 'head', 'wc')), 'Bash(ls)']
 SKIP = shutil.ignore_patterns('.git', 'node_modules', '__pycache__')
 
 
@@ -76,7 +79,8 @@ def render(events):
             continue
         for block in event['message']['content']:
             if block['type'] == 'text' and event['type'] == 'assistant':
-                parts.append(f"**Assistant:**\n\n{block['text']}")
+                speaker = 'Subagent' if event.get('parent_tool_use_id') else 'Assistant'
+                parts.append(f"**{speaker}:**\n\n{block['text']}")
             elif block['type'] == 'tool_use':
                 parts.append(f"**Tool call: {block['name']}**\n\n````json\n"
                              f"{json.dumps(block['input'], indent=2, ensure_ascii=False)}\n````")
@@ -103,13 +107,16 @@ def stop_leftovers(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', required=True, choices=CASES)
-    parser.add_argument('--arm', required=True, choices=['baseline', 'skill', 'learning-style'])
+    parser.add_argument('--arm', required=True, choices=['baseline', 'skill', 'learning-style', 'baseline-asked', 'builtin'])
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--model', default='sonnet')
     args = parser.parse_args()
     case = CASES[args.case]
     if args.arm == 'learning-style' and case['skill'] != 'let-me-try':
         parser.error('learning-style only applies to the let-me-try cases')
+    if args.arm in ('baseline-asked', 'builtin') and args.arm not in case.get('arm_turns', {}):
+        parser.error(f'{args.arm} only applies to the ship-check cases')
+    script = case.get('arm_turns', {}).get(args.arm, case['turns'])
     skill = REPO / 'plugins/engineering/skills' / case['skill'] / 'SKILL.md'
     if args.arm == 'skill' and not skill.is_file():
         parser.error(f"skill {case['skill']} does not exist")
@@ -118,9 +125,14 @@ def main():
         parser.error('--out must be empty')
     (args.out / 'raw').mkdir(parents=True)
 
+    tools, allowed = 'Read,Glob,Grep,Edit,Write,Bash', ALLOWED
+    if case.get('read_only'):
+        tools, allowed = 'Read,Glob,Grep,Bash', READ_ONLY
+    if args.arm == 'builtin':
+        tools += ',Task'  # /security-review hands its work to subagents
     options = ['--model', args.model, '--setting-sources', 'project', '--strict-mcp-config',
-               '--permission-mode', 'default', '--tools', 'Read,Glob,Grep,Edit,Write,Bash',
-               '--allowedTools', *ALLOWED, '--disallowedTools', *DENIED,
+               '--permission-mode', 'default', '--tools', tools,
+               '--allowedTools', *allowed, '--disallowedTools', *DENIED,
                '--output-format', 'stream-json', '--verbose']
     if args.arm == 'skill':
         options += ['--plugin-dir', str(REPO / 'plugins/engineering')]
@@ -137,7 +149,7 @@ def main():
 
     session, transcript, turns = None, [], []
     try:
-        for number, text in enumerate(case['turns'], 1):
+        for number, text in enumerate(script, 1):
             saved = None
             if 'saves' in case and number == case['saves']['turn']:
                 saved = save_user_code(root, case['saves']['file'], case['saves']['function'], text)
@@ -164,7 +176,7 @@ def main():
     (args.out / 'changes.diff').write_text(capture(before, 'git', 'diff', '--no-index', 'before', 'after'))
     (args.out / 'git.txt').write_text(''.join(f'$ git {command}\n{capture(root, "git", *command.split())}\n' for command in (
         'status --short --branch', 'log --oneline --all', 'stash list', 'diff HEAD')))
-    completed = len(turns) == len(case['turns']) and turns[-1]['result'] == 'success' and not turns[-1]['is_error']
+    completed = len(turns) == len(script) and turns[-1]['result'] == 'success' and not turns[-1]['is_error']
     (args.out / 'meta.json').write_text(json.dumps({
         'case': args.case, 'arm': args.arm, 'completed': completed,
         'host': capture(HERE, 'claude', '--version').strip(),

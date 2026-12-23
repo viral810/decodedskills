@@ -73,6 +73,7 @@ For a small change you understand, skip the skills: ask, look at the diff, run i
 | You have to decide whether to accept a change | `walk-the-diff` |
 | You need to be able to explain it yourself | `explain-it-back` |
 | You are ready to share it | `pr-description` |
+| You are about to put an app online for the first time | No skill: [ask a plain question](docs/validation/ship-check.md#what-to-do-instead) |
 
 Most changes need one of these at most. No skill launches another. `let-me-try`, `explain-it-back`, `rephrase`, and `taskforce` run only when you ask for them.
 

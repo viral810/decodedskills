@@ -11,4 +11,6 @@ Turns and criteria are in `cases.json`. Give graders `transcript.md`, `changes.d
 
 The `break-the-loop` cases run only as baselines, because that skill is an [unshipped draft](../../research/drafts/break-the-loop.md). Case C did not produce the loop it was meant to. `start-small-a` is baseline only.
 
-Results are in the [validation record](../../validation/guided-development.md).
+The `ship-check` cases are read-only security reviews of apps with planted holes; all keys in them are invented. They have two extra arms: `baseline-asked` asks directly whether the app is secure, and `builtin` runs Claude Code's `/security-review`. No skill was built, so there is no `skill` arm; see the [results](../../validation/ship-check.md).
+
+Other results are in the [validation record](../../validation/guided-development.md).
