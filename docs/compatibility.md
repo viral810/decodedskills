@@ -12,6 +12,12 @@ Skills clients, including Cursor, can install the skills through the
 The `.cursor-plugin` manifests stay because Cursor needs that catalog to import a
 repository. Repository validation keeps them consistent; nothing else checks them.
 
+## Release 0.7.0 scope
+
+Version 0.7.0 adds `walk-the-diff`, `explain-it-back`, and `let-me-try`. They were exercised in Claude Code 2.1.357 only, loaded from this
+checkout with `--plugin-dir`. Marketplace installation of 0.7.0 and all three
+skills in Codex remain untested. See their [evaluation](validation/guided-development.md).
+
 ## Release 0.6.1 scope
 
 Version 0.6.1 preserves all six skills from main, including Taskforce, and adds

@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.6.1 preview. The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, `rephrase`, `handoff`, and `taskforce`. Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
+**Status:** v0.7.0 preview. The engineering plugin includes nine skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
 
 ## Local development
 
@@ -58,6 +58,24 @@ We do not test these skills in other agents. Install through one method per agen
 
 Repository marketplaces and public directory listings are separate distribution routes. This milestone verifies repository installs; it does not submit listings or introduce an MCP service.
 
+## A light workflow
+
+For a small change you understand, skip the skills: ask, look at the diff, run it, commit. For anything bigger, use only the step you need.
+
+| Moment | Skill |
+| --- | --- |
+| You know what you want but not the words for it | `rephrase` |
+| There is a real design choice to make | `pair-with-me` |
+| You want to learn this part, not just ship it | `let-me-try` |
+| The work splits cleanly between several agents | `taskforce` |
+| The session is weighed down and you want a fresh one | `handoff` |
+| You need evidence that it works | `prove-it-works` |
+| You have to decide whether to accept a change | `walk-the-diff` |
+| You need to be able to explain it yourself | `explain-it-back` |
+| You are ready to share it | `pr-description` |
+
+Most changes need one of these at most. No skill launches another. `let-me-try`, `explain-it-back`, `rephrase`, and `taskforce` run only when you ask for them.
+
 ## Engineering skills
 
 - [pr-description](plugins/engineering/skills/pr-description/SKILL.md): explain the request and resulting behavior, include recorded insights and existing evidence, and flag gaps. Drafts by default; publishes only when explicitly requested.
@@ -66,6 +84,11 @@ Repository marketplaces and public directory listings are separate distribution 
 - [rephrase](plugins/engineering/skills/rephrase/README.md): explicitly request a copyable rewrite of an informal prompt using accurate domain terminology, preserving intent without executing the request. Works across domains.
 - [handoff](plugins/engineering/skills/handoff/SKILL.md): write and check a short file for a fresh session, separating evidence from hypotheses and leaving assumptions open to user review. See its [validation record](docs/validation/handoff.md).
 - [taskforce](plugins/engineering/skills/taskforce/SKILL.md): split a coding goal into independent assignments and coordinate workers directly or through the lead.
+- [walk-the-diff](plugins/engineering/skills/walk-the-diff/SKILL.md): see what you did not ask for, which tests got weaker, and the few places worth reading before you accept a change.
+- [explain-it-back](plugins/engineering/skills/explain-it-back/SKILL.md): explicitly ask to be quizzed on a change, and compare your predictions with what the code does.
+- [let-me-try](plugins/engineering/skills/let-me-try/SKILL.md): explicitly ask to write the key part yourself, with the setup done and hints instead of answers.
+
+The last three come from [research into developer pain points](docs/research/developer-pain-points.md). See their [evaluation](docs/validation/guided-development.md) and what is [planned next](docs/research/next-round.md).
 
 See [engineering usage](plugins/engineering/README.md) and the authoring validation records for [pr-description](docs/validation/pr-description.md), [prove-it-works](docs/validation/prove-it-works.md), and [pair-with-me](docs/validation/pair-with-me.md).
 
