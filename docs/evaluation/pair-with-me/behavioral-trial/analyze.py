@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Summarize results.json: python3 analyze.py [RESULTS_JSON]"""
+"""Summarize results.json: python3 analyze.py [RESULTS_JSON] [reviews|rescore]
+
+"reviews" is the primary scoring; "rescore" is the later scoring of the main runs
+from packs without the file-size cue.
+"""
 import itertools
 import json
 import statistics as st
@@ -7,7 +11,8 @@ import sys
 from pathlib import Path
 
 path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("results.json")
-runs = json.loads(path.read_text())["runs"]
+scoring = sys.argv[2] if len(sys.argv) > 2 else "reviews"
+runs = [{**r, "reviews": r[scoring]} for r in json.loads(path.read_text())["runs"] if scoring in r]
 DIMENSIONS = ["defects", "recommendation", "evidence", "priorities"]
 
 
@@ -57,7 +62,8 @@ def report(cases, label):
 report("ABC", "Main cases")
 for case in "ABC":
     report([case], f"Case {case}")
-report(["P1", "P2", "P3", "P4"], "Follow-up probes")
+if scoring == "reviews":
+    report(["P1", "P2", "P3", "P4"], "Follow-up probes")
 print("\nEach run (rubric total by reviewer, rank by reviewer, tokens, tool calls, seconds)")
 for r in sorted(runs, key=lambda r: (r["case"], r["pair"], r["condition"])):
     print(r["case"], r["pair"], f"{r['condition']:10}",

@@ -85,9 +85,9 @@ Renamed from `engineering-partner` to `pair-with-me` on November 26, 2026. Updat
 - 40 scored runs in fresh contexts: 12 pairs on cases A, B, and C (four pairs each) and 8 pairs on the four follow-up probes (two pairs each). Two earlier pilot runs are excluded; they showed that activity needed its own recorder.
 - Host: Claude Code 2.1.357 general-purpose subagents in a Linux container with four CPU cores, Python 3.13.18, and SQLite 3.55.0. Model: Claude Opus 5.6, inherited from the parent session. The host did not report a model per run.
 - Skill revision `dd2928cf922b10ab9e7e72122ceaa1d8a14043a3`. The skill body was given inline. The recorded activity shows every skill run printed it in full.
-- Ten fresh reviewer sessions scored shuffled, relabelled outputs: two per main case and one per probe. They were not told what differed. All were the same model family as the runs; no human reviewed blind.
+- Ten fresh reviewer sessions scored shuffled, relabelled outputs: two per main case and one per probe. Six more later rescored the main cases. They were not told what differed. All were the same model family as the runs; no human reviewed blind.
 
-The [plan and rubric](../evaluation/pair-with-me/behavioral-trial/README.md) were committed before the scored runs. [Results](../evaluation/pair-with-me/behavioral-trial/results.json) hold every answer, score, reviewer reason, and effort figure. The [command logs](../evaluation/pair-with-me/behavioral-trial/logs) of all 40 scored runs are saved beside them. Recompute the tables with `python3 docs/evaluation/pair-with-me/behavioral-trial/analyze.py`.
+The [plan and rubric](../evaluation/pair-with-me/behavioral-trial/README.md) were committed before the scored runs. [Results](../evaluation/pair-with-me/behavioral-trial/results.json) hold every answer, score, reviewer reason, and effort figure. The [command logs](../evaluation/pair-with-me/behavioral-trial/logs) of all 40 scored runs are saved beside them. Recompute the tables with `python3 docs/evaluation/pair-with-me/behavioral-trial/analyze.py`; add the results path and `rescore` for the second scoring.
 
 ### Quality
 
@@ -103,6 +103,17 @@ Mean of two blind reviewers, out of 8 (12 main pairs):
 The skill run scored higher in 1 pair, equal in 6, and lower in 5 (exact sign-flip p = 0.19). Every main run in both conditions scored full marks for its recommendation. Reviewers flagged one unsupported blocking claim across the 12 skill runs, by one of two reviewers, and none across the 12 baseline runs.
 
 Reviewers favoured the skill on rank in case A (mean 3.25 against 5.00, lower is better) and the baseline in B (4.75 against 3.50) and C (4.88 against 4.00). Overall rank was level, 4.29 with the skill and 4.17 without.
+
+### Rescore from cleaner packs
+
+The packs used above were not fully blind. Directory listings kept the size of each run's log, which separated the conditions in every pack: 0.8 to 0.9 KB without the skill and 6.5 KB with it for the main runs. Reviewers were not told what differed, but they could have grouped outputs by it. All 24 main runs were therefore scored again from corrected packs by two fresh reviewers per case.
+
+| Main pairs | Without skill | With skill | Difference | Exact p |
+| --- | ---: | ---: | ---: | ---: |
+| First scoring (primary) | 7.92 | 7.71 | -0.21 | 0.19 |
+| Rescore | 7.96 | 7.67 | -0.29 | 0.13 |
+
+The rescore reaches the same conclusion. The skill run again scored higher in 1 pair, equal in 6, and lower in 5, and every recommendation again got full marks. The follow-up probes were not rescored.
 
 ### Follow-up probes
 
@@ -133,9 +144,9 @@ The token difference (p = 0.02) includes the skill's own text, 782 words. In cas
 - **Ceiling.** 17 of the 24 main runs got full marks from both reviewers. These cases are too easy for this model to separate the conditions, so a real benefit on harder work would not show here.
 - **Small and synthetic.** Three author-written cases, four pairs each, one model, one host. The p-values are descriptive.
 - **Weak ranking signal.** The two reviewers gave the same total for 19 of 24 main runs, but their ranks correlated only 0.35, 0.31, and 0.62 for A, B, and C. One case B answer was ranked 8th by one reviewer and 1st by the other.
-- **One questionable deduction.** A reviewer took a point from a case A skill run for reporting an out-of-memory kill that its log did not show. The kill was real: a case C skill run going at the same time [logged its own process being killed](../evaluation/pair-with-me/behavioral-trial/logs/C-4-candidate-7f7784a1.log) for using too much memory. The score stands as given; restoring the point would change the overall difference from -0.21 to -0.17.
+- **One questionable deduction.** Reviewers took a point from a case A skill run, one in the first scoring and both in the rescore, for reporting an out-of-memory kill that its log did not show. The kill was real: a case C skill run going at the same time [logged its own process being killed](../evaluation/pair-with-me/behavioral-trial/logs/C-4-candidate-7f7784a1.log) for using too much memory. The scores stand as given; restoring the points would change the difference from -0.21 to -0.17, and in the rescore from -0.29 to -0.21.
 - **Imperfect isolation.** One case C skill run listed `*.db` files across the machine and saw the name of a pilot database. Its log shows no attempt to open it. One case C baseline run reported two commands made outside the recorder.
-- **Reviewer blinding.** The skill's name and text were removed from the packs, but style could still hint at the condition.
+- **Reviewer blinding.** The first packs leaked log sizes, as described above, and one P4 skill run's pack kept a paragraph of the skill. In the rescore, style could still hint at the condition.
 
 ### Not run
 
