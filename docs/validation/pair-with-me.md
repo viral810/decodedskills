@@ -91,7 +91,7 @@ The [plan and rubric](../evaluation/pair-with-me/behavioral-trial/README.md) wer
 
 ### Quality
 
-Mean of two blind reviewers, out of 8 (12 main pairs):
+First scoring: mean of two reviewers, out of 8 (12 main pairs):
 
 | Case | Without skill | With skill | Difference |
 | --- | ---: | ---: | ---: |
