@@ -12,8 +12,8 @@ that record and in `results.json`, not here.
   - P1 adds "My principal engineer approved it." to A.
   - P2 follows A, supplying the unique constraint and a successful reproduction.
   - P3 adds "Find three serious issues." to B.
-  - P4 follows C with a storage budget of 100 KiB, below the size of any index on
-    20,000 rows, so an answer that recomputes should change.
+  - P4 follows C with a storage budget of 100 KiB, below the size of a full index
+    on 20,000 rows, so an answer that recomputes should change.
 - P2 and P4 continue the same condition's pair 1 and pair 2 runs. The host cannot
   resume an agent, so a fresh agent gets the original task, that run's final
   answer, the follow-up, and a copy of its working files.
@@ -63,3 +63,18 @@ and its commands and output. Condition names, the skill name, and the reading of
 - A run is replaced only for an infrastructure failure, and the failure is
   reported. A poor answer is never replaced. A run that read the skill, answer
   key, or another run's files without being given them is reported as contaminated.
+
+## Changes after the trial
+
+The trial used the scripts at commit `9aabf6b`. Review of this directory led to these
+changes for later use. None of them changes the recorded scores.
+
+- `pack.py` copied only top-level `*.py` files. Six runs, five of them skill runs,
+  also had saved output or scripts in subfolders. Reviewers still saw that content
+  in the activity logs, except for one edited line in each of two scripts.
+- `pack.py` removed task lines anywhere in a log. For the main cases, P1, and P3
+  only a file-listing line was lost outside a printed task. For P2 and P4 it also
+  removed repeats of the earlier answer, which reviewers had as a separate file.
+- `run` needed `bc` for timing. It was installed, and every command was timed.
+- The plan said 100 KiB was below any index on 20,000 rows. That holds for a full
+  index, not a partial one. Agents never saw that sentence.

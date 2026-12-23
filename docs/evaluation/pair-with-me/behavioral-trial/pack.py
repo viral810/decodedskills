@@ -11,6 +11,9 @@ HERE = Path(__file__).resolve().parent
 key = json.loads(Path(sys.argv[1]).read_text())
 jobs, out, review_key = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
 
+HARNESS = {"ANSWER.md", "ACTIVITY.log", "EARLIER_ACTIVITY.log", "TASK.md", "run"}
+TEXT = {".py", ".sh", ".sql", ".txt", ".out", ".md", ".json", ".csv", ""}
+
 
 def blind(text):
     text = re.sub(r"Use the pair-with-me skill.*?</skill>\n*", "", text, flags=re.S)
@@ -24,13 +27,17 @@ def blind_log(text, task):
     Only those lines go, so work done in the same command stays visible.
     """
     known = {line.strip() for line in task.splitlines() if line.strip()}
-    kept = []
+    kept, printing = [], False
     for line in text.splitlines():
         bare = line.strip()
+        # A log may hold a shortened copy, whose last line runs into the next output.
         cut_off = len(bare) > 12 and any(k.startswith(bare) for k in known)
-        # A cut-off front matter line runs into the next output; TASK.md sizes differ.
-        leak = "description: Pair on" in line or line.endswith(" TASK.md")
-        if bare in known or cut_off or leak:
+        joined = "description: Pair on" in line
+        if bare == "# Task":
+            printing = True
+        elif bare and not (bare in known or cut_off or joined):
+            printing = False
+        if (printing and bare) or joined or line.endswith(" TASK.md"):
             continue
         kept.append(line)
     return re.sub(r"\n{3,}", "\n\n", blind("\n".join(kept))) + "\n"
@@ -58,8 +65,11 @@ for number, (case, reviewer) in enumerate(rng.sample(packs, len(packs)), 1):
                 task_file = (source / "TASK.md").read_text()
                 clean = blind_log(text, task_file) if name.endswith(".log") else blind(text)
                 (target / name).write_text(clean)
-        for script in source.glob("*.py"):
-            (target / script.name).write_text(blind(script.read_text()))
+        for path in sorted(source.rglob("*")):
+            relative = path.relative_to(source)
+            if path.is_file() and str(relative) not in HARNESS and path.suffix in TEXT:
+                (target / relative).parent.mkdir(parents=True, exist_ok=True)
+                (target / relative).write_text(blind(path.read_text(errors="replace")))
         earlier = re.search(r"<earlier-answer>\n(.*?)\n</earlier-answer>",
                             (source / "TASK.md").read_text(), re.S)
         if earlier:
