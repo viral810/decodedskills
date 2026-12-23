@@ -30,8 +30,8 @@ After loading the plugin, ask your agent:
 - “Use prove-it-works to check the generated export and report anything you cannot verify.”
 - “Use pair-with-me to assess whether this retry design needs a distributed lock.”
 - “What did it change? Can I commit this?” (`walk-the-diff` can start by itself here.)
-- “Use explain-it-back on this diff. I merge in ten minutes.”
-- “Use let-me-try: I want to learn SQL joins while we build this report.”
+- `/engineering:explain-it-back` I merge this diff in ten minutes.
+- `/engineering:let-me-try` I want to learn SQL joins while we build this report.
 - “Use handoff to write HANDOFF.md so a fresh session can investigate this failure without inheriting our suspected cause.”
 
 See the [rephrase README](skills/rephrase/README.md) for all eight usage examples. Explicitly invoke `$engineering:rephrase` in Codex or `/engineering:rephrase` in Claude Code, followed by the prompt to rewrite. It returns a single copyable prompt and stops. It works across domains, preserves the user's requirements, and asks for clarification when choosing a technical term would change the meaning. No particular tool or service is required.
@@ -58,6 +58,6 @@ Invoke `taskforce` with `$engineering:taskforce` in Codex, `/engineering:taskfor
 
 The lead shows the plan before dispatch and checks the combined result. Workers use direct replies when available. Otherwise the lead passes questions and answers between workers, using later assignments for hosts that only return final results. Add “plan only” to stop before launch. The skill also stops at a plan if execution is restricted, dispatch or result collection is unavailable, or the work cannot justify two independent assignments. See [host guidance](skills/taskforce/references/hosts.md).
 
-`explain-it-back` and `let-me-try` are explicit-only, through the same settings as `rephrase`, because only you know when you want to practise. Say “just tell me” to get an answer instead of another question, or “just finish it” to have `let-me-try` complete the work. `walk-the-diff` never edits, stages, or commits.
+`explain-it-back` and `let-me-try` are explicit-only, through the same settings as `rephrase`, because only you know when you want to practise. Asking for them in plain language does not load them: use `/engineering:<name>` in Claude Code or `$engineering:<name>` in Codex. Say “just tell me” to get an answer instead of another question, or “just finish it” to have `let-me-try` complete the work. `walk-the-diff` never edits, stages, or commits.
 
 To add skills, follow the [contribution guide](../../CONTRIBUTING.md).

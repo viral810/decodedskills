@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Correct the usage examples for `explain-it-back` and `let-me-try`: they need an explicit command, because plain language does not load explicit-only skills.
+- Reject comment-only skill descriptions in repository validation, and isolate evaluation fixtures from the host's Git hooks and signing settings.
+
 ## 0.7.0 — 2026-12-23 (preview)
 
 - Add `explain-it-back`, an explicit-only skill that checks your understanding of a change by comparing your predictions with what the code does.

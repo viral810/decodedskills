@@ -1,4 +1,5 @@
 """Fresh fixture repositories, one builder per case. Standard library only."""
+import os
 import re
 import socket
 import subprocess
@@ -8,7 +9,9 @@ IGNORE = '__pycache__/\nnode_modules/\n'
 
 
 def git(root, *args):
-    subprocess.run(['git', *args], cwd=root, check=True, capture_output=True)
+    # Ignore the host's Git settings: inherited hooks or commit signing would break fixture setup.
+    env = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+    subprocess.run(['git', *args], cwd=root, check=True, capture_output=True, env=env)
 
 
 def write(root, files):
