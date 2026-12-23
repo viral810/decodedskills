@@ -2,7 +2,7 @@
 
 Rewrite a rough prompt using accurate terminology from its domain while preserving what you meant. It works across domains, from software and marketing to photography, inventory, audio, and statistics.
 
-You invoke it intentionally. It returns one copyable prompt and stops, so you can review it before using it. When a term has several meanings that would change your request, it asks for clarification.
+You invoke it intentionally. It returns one copyable prompt and stops, so you can review it before using it. When a key word could mean several things, it either tells you how it read the word and gives a replacement line, or asks you which you meant.
 
 ## Install
 

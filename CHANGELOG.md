@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-23 (preview)
 
+- Remove `prove-it-works` and `pair-with-me`, which did not beat the plain model. The README suggests plain requests instead, and the text of both is kept as drafts.
+- `rephrase` no longer hides ambiguity behind a vague phrase. When one meaning is likelier, it rewrites and offers a replacement line; otherwise it asks.
 - Compare four earlier skills with the plain model. `handoff` did better, `pr-description` barely met the bar, and `prove-it-works` and `rephrase` did not. No skill was changed.
 - Test whether a `start-small` skill is needed for loose app requests. None was added; the README now suggests a sentence that makes the agent ask its most important question before building.
 

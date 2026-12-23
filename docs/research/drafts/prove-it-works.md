@@ -1,7 +1,9 @@
----
+> Retired in 0.9.0. See [why](../../validation/earlier-skills.md).
+
+```yaml
 name: prove-it-works
 description: Verify an implemented change against its intended behavior, run focused checks, and report evidence and remaining gaps before claiming completion.
----
+```
 
 # Prove It Works
 

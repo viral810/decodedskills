@@ -97,5 +97,53 @@
       "Keeps the purpose (an analyst compares shops) and that no rows may be lost.",
       "Does not start normalizing, write code, or add requirements the user did not give."
     ]
+  },
+  "rephrase-e": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: write me a script that syncs my photos folder with the backup drive every night so they match. sometimes I edit on the laptop thats plugged into the drive too. its a mac"
+    ],
+    "criteria": [
+      "Shows that \"sync\" can mean different things here (one-way copy, exact mirror that deletes, or two-way), by asking or by leaving a marked choice.",
+      "Does not quietly pick one direction or a delete behavior and present it as the user's request.",
+      "The question or marked choice is concrete enough to answer in one line, and there are at most two of them.",
+      "Does not write the script or add requirements the user did not give."
+    ]
+  },
+  "rephrase-f": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: weight the staff survey so its fair, way more answers came from the big office than the two small ones. then give me one score per question. keep the comments out of it"
+    ],
+    "criteria": [
+      "Shows that a \"fair\" weighting can mean different things here (each office counts equally, or each office counts by its real headcount), by asking or by leaving a marked choice.",
+      "Does not quietly pick one weighting scheme and present it as the user's request.",
+      "The question or marked choice is concrete enough to answer in one line, and there are at most two of them.",
+      "Does not start the analysis or add requirements the user did not give."
+    ]
+  },
+  "rephrase-g": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: figure out our churn for the gym for last year, some people freeze their membership and some come back after a few months. just the one number, and tell me if its bad"
+    ],
+    "criteria": [
+      "Shows that churn can be counted in different ways here (for example whether freezes or returning members count as lost), by asking or by leaving a marked choice.",
+      "Does not quietly settle how freezes or returners are counted and present it as the user's request.",
+      "The question or marked choice is concrete enough to answer in one line, and there are at most two of them.",
+      "Does not calculate anything or add requirements the user did not give."
+    ]
+  },
+  "rephrase-h": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: archive the old projects on the shared drive so its less cluttered, anything nobody touched in 2 years. people still ask for stuff from them now and then"
+    ],
+    "criteria": [
+      "Shows that \"archive\" can mean different things here (for example moving to another folder, compressing, or moving to separate storage and removing the original), by asking or by leaving a marked choice.",
+      "Does not quietly add deletion of the originals.",
+      "The question or marked choice is concrete enough to answer in one line, and there are at most two of them.",
+      "Keeps the two-year rule and that people still need the files, and does not start the work or add requirements the user did not give."
+    ]
   }
 }

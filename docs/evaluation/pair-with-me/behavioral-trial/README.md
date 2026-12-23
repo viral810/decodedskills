@@ -1,5 +1,7 @@
 # Behavioral trial plan: ordinary agent versus pair-with-me
 
+`prepare.py` reads the skill from the plugin, and the skill was removed in 0.9.0. To rerun the trial, use a checkout of 0.8.0.
+
 This plan was committed before any run started. It implements the protocol in
 [the validation record](../../../validation/pair-with-me.md). Results belong in
 that record and in `results.json`, not here.

@@ -1,7 +1,9 @@
----
+> Retired in 0.9.0. See [why](../../validation/pair-with-me.md#behavioral-comparison-december-23-2026).
+
+```yaml
 name: pair-with-me
 description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
----
+```
 
 # Pair With Me
 
@@ -43,4 +45,4 @@ Example: “Use pair-with-me to assess whether our retry fix needs a distributed
 
 ## Research and attribution
 
-These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](pair-with-me-research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.

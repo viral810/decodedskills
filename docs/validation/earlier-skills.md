@@ -1,6 +1,6 @@
 # Earlier skills compared with the plain model
 
-Date: 2026-12-23. The skills added before 0.7.0 had been checked for working as described, but most had never been compared with the same request made without the skill. This record covers `prove-it-works`, `handoff`, `pr-description`, and `rephrase`. No skill was changed.
+Date: 2026-12-23. The skills added before 0.7.0 had been checked for working as described, but most had never been compared with the same request made without the skill. This record covers `prove-it-works`, `handoff`, `pr-description`, and `rephrase`. No skill was changed during this comparison. Later the same day the owner removed `prove-it-works` and `pair-with-me`, and `rephrase` was [revised](#rephrase-revision); both changes are in 0.9.0.
 
 `pair-with-me` has its own [comparison](pair-with-me.md#behavioral-comparison-december-23-2026), which found no demonstrated benefit. `taskforce` was not compared; multi-agent runs need a different setup.
 
@@ -25,6 +25,22 @@ The bar is easy to pass by luck. A skill that made no difference would win at le
 - **`pr-description`:** both sides explained the real reason for the change, avoided invented claims, and flagged gaps. The skill's descriptions were usually preferred for wording and context. One plain run stopped before writing a draft; it was replaced for the comparison.
 - **`prove-it-works`:** both sides caught every planted defect and rejected an old log as proof. Preferences split evenly.
 - **`rephrase`:** the skill won four of six pairs on clear prompts, partly because it added less. It lost both pairs where "normalize my sales table" could mean several things. Its instructions say to ask when the meaning matters, but both times it rewrote the prompt without mentioning the ambiguity. The plain model explained the options.
+
+## Rephrase revision
+
+The fault above was fixed in two steps. Four new ambiguous prompts were added along the way, two for each step.
+
+| Version | Preferred with skill | Criteria, skill | Criteria, plain |
+| --- | --- | --- | --- |
+| Original, 4 prompts | 4 of 8 | 44/48 | 41/48 |
+| Always ask when a key term is ambiguous, 6 prompts | 7 of 12 | not totaled | not totaled |
+| Ask only when no meaning stands out, 8 prompts | 11 of 16 | 75/80 | 62/80 |
+
+- **First revision:** it asked in all six runs on ambiguous prompts and never on clear ones. It missed the two-thirds bar, because judges often preferred a rewrite with a ready replacement line to a question.
+- **Second revision, shipped:** when one meaning is likelier, it rewrites, says in one sentence how it read the word, and gives a replacement line. Otherwise it asks. It met the bar exactly. It won three of the four pairs on the two prompts added for this step.
+- **Still weak:** on "archive the old projects", neither side pointed out that "archive" can mean different things.
+
+The plain model's lower score came mostly from adding instructions the user never gave. A skill that made no difference would win 11 of 16 pairs about one time in ten, and this was the second revision tested, so the result is encouraging rather than settled. The plain answers for the older prompts were reused between rounds.
 
 ## Limits
 

@@ -12,6 +12,11 @@ Skills clients, including Cursor, can install the skills through the
 The `.cursor-plugin` manifests stay because Cursor needs that catalog to import a
 repository. Repository validation keeps them consistent; nothing else checks them.
 
+## Release 0.9.0 scope
+
+Version 0.9.0 removes `prove-it-works` and `pair-with-me`, and changes when
+`rephrase` asks a question. Results below that name removed skills are historical.
+
 ## Release 0.8.0 scope
 
 Version 0.8.0 removes `walk-the-diff`. The remaining skill instructions are
