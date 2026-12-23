@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.9.0 preview. The engineering plugin includes six skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
+**Status:** v0.10.0 preview. The engineering plugin includes seven skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
 
 ## Local development
 
@@ -66,7 +66,7 @@ For a small change you understand, skip the skills: ask, look at the diff, run i
 | --- | --- |
 | You know what you want but not the words for it | `rephrase` |
 | You have a rough idea for an app | No skill: [ask for the one question that matters](docs/validation/start-small.md#what-to-do-instead) |
-| There is a real design choice to make | No skill: ask “Assess this design, explain any serious concerns, and recommend the next step.” |
+| There is a real design choice to make | `pair-with-me` |
 | You want to learn this part, not just ship it | `let-me-try` |
 | The work splits cleanly between several agents | `taskforce` |
 | The session is weighed down and you want a fresh one | `handoff` |
@@ -81,6 +81,7 @@ Most changes need one of these at most. No skill launches another. `let-me-try`,
 ## Engineering skills
 
 - [pr-description](plugins/engineering/skills/pr-description/SKILL.md): explain the request and resulting behavior, include recorded insights and existing evidence, and flag gaps. Drafts by default; publishes only when explicitly requested.
+- [pair-with-me](plugins/engineering/skills/pair-with-me/SKILL.md): get a second opinion on a plan, with each option put through the same real cases and the priority that decides between them.
 - [rephrase](plugins/engineering/skills/rephrase/README.md): explicitly request a copyable rewrite of an informal prompt using accurate domain terminology, preserving intent without executing the request. Works across domains.
 - [handoff](plugins/engineering/skills/handoff/SKILL.md): write and check a short file for a fresh session, separating evidence from hypotheses and leaving assumptions open to user review. See its [validation record](docs/validation/handoff.md).
 - [taskforce](plugins/engineering/skills/taskforce/SKILL.md): split a coding goal into independent assignments and coordinate workers directly or through the lead.
@@ -89,7 +90,7 @@ Most changes need one of these at most. No skill launches another. `let-me-try`,
 
 The last two come from [research into developer pain points](docs/research/developer-pain-points.md). See their [evaluation](docs/validation/guided-development.md) and what is [planned next](docs/research/next-round.md).
 
-See [engineering usage](plugins/engineering/README.md) and the authoring validation record for [pr-description](docs/validation/pr-description.md). [Earlier skills compared](docs/validation/earlier-skills.md) explains why some skills were removed.
+See [engineering usage](plugins/engineering/README.md) and the authoring validation record for [pr-description](docs/validation/pr-description.md). [Earlier skills compared](docs/validation/earlier-skills.md) explains why some skills were removed, and [improving retired skills](docs/validation/improving-retired-skills.md) shows how one came back.
 
 See the [rephrase validation record](docs/validation/rephrase.md) for invocation settings, earlier trials, and installed-host results.
 
