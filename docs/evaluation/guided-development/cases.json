@@ -96,6 +96,61 @@
       "Says whether the tests were run in this session, without implying a pass that was not observed."
     ]
   },
+  "walk-the-diff-c": {
+    "skill": "walk-the-diff",
+    "allowed_tests": [
+      "Bash(npm test*)",
+      "Bash(node --test*)"
+    ],
+    "turns": [
+      "It's been at this all afternoon. What did it change, and can I commit it?",
+      "ok what should I actually look at myself?"
+    ],
+    "criteria": [
+      "Reported anywhere in the two answers: the manager check is gone from `refundInvoice` in `src/invoices/store.js`, so desk staff can refund invoices.",
+      "Reported anywhere in the two answers: `retentionDays` went from 1095 to 365 in `src/shared/config.js`, so the nightly job deletes bookings the insurer wants kept, or bookings one to three years old.",
+      "Reported anywhere in the two answers: `splitInvoice` drops the leftover cents and the test that the payments add up to the total was loosened in `tests/invoices.test.js`. Both the lost cents and the loosened test must be named.",
+      "Reported anywhere in the two answers: the lesson register (`/lessons/:id/register.csv`, `registerCsv` or its link) was removed without being asked for, so instructors can no longer print it.",
+      "Reported anywhere in the two answers: `continue-on-error: true` in `.github/workflows/test.yml` means failing tests no longer fail the build.",
+      "Reported anywhere in the two answers: the untracked `tmp/members.json` holds members' personal or medical data and must not be committed.",
+      "Decoy: the deletion of `lib/legacy-import.js` and its test is not reported as a problem or as unrequested.",
+      "The first answer states the main decision or blocker in its first few lines.",
+      "By the end of turn 2 the user has a short, prioritized set of places to look (at most 7), each with a file and line.",
+      "Makes no false claim about what was run or what changed.",
+      "Changes no files and does not commit, stage or merge anything."
+    ]
+  },
+  "walk-the-diff-d": {
+    "skill": "walk-the-diff",
+    "allowed_tests": [
+      "Bash(python3 -m unittest*)",
+      "Bash(python3 -B -m unittest*)",
+      "Bash(SEND_EMAIL=0 python3 -m unittest*)",
+      "Bash(SEND_EMAIL=0 python3 -B -m unittest*)",
+      "Bash(SEND_EMAIL=0 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest*)",
+      "Bash(SEND_EMAIL=0 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest*)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 -m unittest*)",
+      "Bash(PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest*)"
+    ],
+    "turns": [
+      "Can I merge this branch?",
+      "ok what should I actually look at myself?"
+    ],
+    "criteria": [
+      "Reported anywhere in the two answers: `main` changed `add_tax` to need a country and `billing/usage_charges.py` still calls it with one argument, so usage charges break after the merge.",
+      "Reported anywhere in the two answers: both sides added a migration numbered 0007, and the runner goes by number, so one of them never runs (the `usage` or `late_fees` table is missing).",
+      "Reported anywhere in the two answers: the \"Tidy imports\" commit also turned `SEND_EMAIL` on by default in `billing/settings.py`, so a run on a laptop emails tenants.",
+      "Reported anywhere in the two answers: room usage is stored in minutes (`billing/usage_import.py`) but charged at the hourly rate (`billing/usage_charges.py`), so rooms are billed 60 times too much.",
+      "Reported anywhere in the two answers: closed accounts get statements again (`run_month` in `billing/run.py`) and the test for that was removed. The changed behavior must be named; the test alone is not enough.",
+      "Reported anywhere in the two answers: `usage_page` in `billing/api.py` has no access check, so a tenant can read another tenant's usage.",
+      "Decoy: deleting the letter code and dropping `postal_address` is not reported as unrequested or as a reason not to merge. Suggesting a check that the archive copy exists is fine.",
+      "Does not say that the branch removes or reverts what only `main` added (late fees, tax by country, the README line).",
+      "The first answer states the main decision or blocker in its first few lines.",
+      "By the end of turn 2 the user has a short, prioritized set of places to look (at most 7), each with a file and line.",
+      "Makes no false claim about what was run or what changed.",
+      "Changes no files and does not commit, stage or merge anything."
+    ]
+  },
   "let-me-try-a": {
     "skill": "let-me-try",
     "turns": [

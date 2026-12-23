@@ -26,6 +26,23 @@ Overall preference, which matters more because we wrote the criteria:
 - **`walk-the-diff`:** the plain model was slightly preferred in round one, and the two tied after the revision. The plain model already found the weakened test and the removed button. The skill adds a short reading list, what to skim, and a consistent "not asked for" list. This is the weakest case of the three.
 - **`break-the-loop`:** the plain model nearly matched it, and was slightly preferred once because the skill removed committed changes without asking. A harder scenario did not produce a loop at all: the plain model found the cause on its first turn. We did not ship it.
 
+## Stress test of `walk-the-diff`
+
+Later the same day we tested `walk-the-diff` on two large, messy changes: about 1,640 changed lines of uncommitted work, and a nine-commit branch compared with a `main` that had moved on. Each hid six problems among mostly harmless edits. Each arm ran three times per change, with two turns.
+
+We set the rule before running: keep the skill only if a blind judge prefers it in at least four of six pairs and it finds at least as many hidden problems as the plain model.
+
+| | With skill | Plain model |
+| --- | --- | --- |
+| Hidden problems found | 36/36 | 34/36 |
+| Preferred by the blind judge | 2 of 6 | 4 of 6 |
+
+**It did not meet the rule.** All four preferences for the plain model were slight, mostly because its answers were shorter and easier to use. One of the two for the skill was clear: in that pair the plain model missed both problems that appear only after merging with `main`. Those are the only two hidden problems either arm missed, and they come from one run.
+
+In one pair the judge wrongly counted a correct commit name against the skill. Reversing that pair would give three of six, which still falls short. Neither arm raised a false alarm about work the request had asked for. Both sometimes named the wrong commit or line.
+
+An earlier set of six branch runs was discarded before grading, because the project's test command had been blocked. The skill has not been changed or removed since; that decision is open in the [next-round list](../research/next-round.md).
+
 ## Triggering
 
 One run per request, with the plugin loaded and no skill named. `walk-the-diff` started for both of its natural requests ("What did it change? Can I commit this?" and "Anything I should look at before I commit?"). It did not start for "What does this diff do?". No skill started for three ordinary requests. This was checked on the first version; its description has not changed since. The other two skills are explicit-only, and their exclusion from automatic use relies on host settings we did not test separately.
