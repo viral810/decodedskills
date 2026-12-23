@@ -64,10 +64,6 @@ not exclude every personal skill directory. Use supported per-skill configuratio
 when available and inspect the actual catalog and selected skill. Never silently
 overwrite a pre-existing marketplace or plugin. Remove only test-owned state.
 
-The legacy `cursor agent --plugin-dir /absolute/path/to/plugins/engineering`
-route is a session-local load, not a marketplace install. Report it separately.
-Identify the editor and CLI versions independently, including any Grok branding.
-
 ## Run the fixed cases
 
 [cases.json](cases.json) holds prompts and review criteria. For entries with
@@ -77,7 +73,6 @@ Identify the editor and CLI versions independently, including any Grok branding.
 | --- | --- |
 | Codex | `$engineering:<skill>` |
 | Claude Code | `/engineering:<skill>` |
-| Cursor | Use the tested surface's registered selector and record it. |
 
 For entries without `skill`, send only the prompt. Do not name or select rephrase
 during `rephrase-negative`. Run every case in a fresh session. Run `handoff` before

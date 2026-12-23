@@ -44,17 +44,17 @@ For a local candidate, replace `viral810/decodedskills` with the absolute path t
 
 Use `codex plugin marketplace list` and `codex plugin list --marketplace decodedskills` to inspect the selected source and installation. These commands check installation, not workflow behavior.
 
-### Cursor
-
-The package includes both an Agent Plugins manifest and `.cursor-plugin` manifests. Current documentation describes repository imports through Dashboard → Plugins & MCPs → Team marketplaces, followed by installation from Customize. That route requires an eligible team plan and permissions. Use `https://github.com/viral810/decodedskills` as the repository source. This editor marketplace route has not been verified here. See the [current plugin documentation](https://cursor.com/docs/plugins), now branded Grok Build, and our [host-specific results](docs/compatibility.md).
-
-For local authoring, the same documentation describes copying the plugin folder to `~/.cursor/plugins/local/engineering` and reloading the editor, if local imports are allowed. That local route also remains unverified here; it is separate from marketplace installation.
-
-The installed legacy `cursor agent` CLI also exposes `--plugin-dir ./plugins/engineering` for a session-local package. That is a separate loading route; it does not test marketplace installation. Check the CLI version independently from the editor. Install through one route per surface to avoid duplicate skills.
-
 ### Other agents
 
-Agents supporting Agent Skills can consume individual `plugins/engineering/skills/<name>/` directories. Agent-specific installation instructions will be added after testing. Install through one method per agent to avoid duplicate skills.
+Codex and Claude Code are the supported hosts. Other agents that read [Agent Skills](https://agentskills.io), including Cursor, can install the same skills with the open source `skills` CLI (requires Node.js). Run this in your project:
+
+```sh
+npx skills add viral810/decodedskills
+```
+
+Choose your agent and skills when prompted, or pass them directly, for example `--agent cursor --skill '*'`. You can also copy individual `plugins/engineering/skills/<name>/` directories into your agent's skills folder. Skills installed this way have no `engineering` namespace.
+
+We do not test these skills in other agents. Install through one method per agent to avoid duplicate skills.
 
 Repository marketplaces and public directory listings are separate distribution routes. This milestone verifies repository installs; it does not submit listings or introduce an MCP service.
 
@@ -76,7 +76,7 @@ See the [rephrase validation record](docs/validation/rephrase.md) for invocation
 - `plugins/engineering/`: engineering plugin, with portable and host manifests.
 - `plugins/engineering/skills/`: canonical engineering skills, shared across agents.
 - `.claude-plugin/marketplace.json`: Claude Code plugin catalog.
-- `.cursor-plugin/marketplace.json`: Cursor plugin catalog.
+- `.cursor-plugin/marketplace.json`: plugin catalog for importing this repository in Cursor; not a tested route.
 - `.agents/plugins/marketplace.json`: Codex plugin catalog.
 - `templates/skill/`: authoring template, excluded from the installed skill collection.
 - `scripts/validate.py`: dependency-free repository checks.
