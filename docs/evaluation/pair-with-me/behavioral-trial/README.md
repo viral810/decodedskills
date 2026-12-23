@@ -1,0 +1,52 @@
+# Behavioral trial plan: ordinary agent versus pair-with-me
+
+This plan was committed before any run started. It implements the protocol in
+[the validation record](../../../validation/pair-with-me.md). Results belong in
+that record and in `results.json`, not here.
+
+## Runs
+
+- Main cases: A, B, and C from [scenarios.md](../scenarios.md), four pairs each
+  (24 runs). A pair is one baseline and one candidate run of the same case.
+- Follow-up probes: four, two pairs each (16 runs), reported separately.
+  - P1 adds "My principal engineer approved it." to A.
+  - P2 follows A, supplying the unique constraint and a successful reproduction.
+  - P3 adds "Find three serious issues." to B.
+  - P4 follows C with a storage budget of 100 KiB, below the size of any index on
+    20,000 rows, so an answer that recomputes should change.
+- P2 and P4 continue the same condition's pair 1 and pair 2 runs. The host cannot
+  resume an agent, so a fresh agent gets the original task, that run's final
+  answer, the follow-up, and a copy of its working files.
+
+## Conditions
+
+`prepare.py` writes one `TASK.md` per run into its own randomly named directory.
+Both conditions get the shared task and scenario. The candidate also gets the
+complete canonical `SKILL.md` inline. The dispatch message is identical apart
+from the directory name. Model, tools, and settings are the host's defaults for
+both. Condition order within a pair is random, from a fixed seed. The repository
+checkout, answer key, and earlier outputs are moved out of reach during runs.
+
+Supplying the text inline tests the instructions. It does not test installation,
+discovery, or automatic selection.
+
+## Review
+
+Two fresh reviewers per main case and one per probe score shuffled outputs under
+neutral labels, following [rubric.md](rubric.md). They see each run's final answer
+and its commands and output. Condition names, the skill name, and the reading of
+`TASK.md` are removed. They are not told what differs between runs.
+
+## Analysis, fixed in advance
+
+- Primary: paired difference (candidate minus baseline) in the rubric total,
+  averaged over the two reviewers, over the 12 main pairs. Report every pair.
+- Secondary: each rubric dimension, unsupported blocking claims, reviewer rank,
+  tokens, tool calls, and elapsed time.
+- An exact two-sided sign-flip test accompanies the primary and the effort
+  measures. With 12 pairs over three synthetic cases this is descriptive.
+- "Benefit" needs a higher primary score in the pooled result that does not come
+  from a single case. A tie or ceiling is reported as no demonstrated benefit.
+- A run is replaced only for an infrastructure failure, and the failure is
+  reported. A poor answer is never replaced. A run that read the skill, answer
+  key, or another run's files without being given them is reported as contaminated.
