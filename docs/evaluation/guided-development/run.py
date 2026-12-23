@@ -32,7 +32,9 @@ ALLOWED = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(git *)', 'Bash(python3
 DENIED = ['Bash(python3 -m pip *)', 'Bash(git push *)']
 READ_ONLY = ['Read', 'Glob', 'Grep', *(f'Bash(git {command} *)' for command in (
     'log', 'show', 'diff', 'status', 'ls-files', 'grep', 'blame', 'rev-list', 'rev-parse', 'cat-file', 'ls-tree',
-    'check-ignore', 'branch')), *(f'Bash({command} *)' for command in ('ls', 'grep', 'cat', 'head', 'wc')), 'Bash(ls)']
+    'check-ignore', 'merge-base', 'merge-tree')), 'Bash(git branch)', 'Bash(git branch -a)', 'Bash(git branch -v)',
+             'Bash(git branch --list *)', 'Bash(git branch --show-current)',
+             *(f'Bash({command} *)' for command in ('ls', 'grep', 'cat', 'head', 'wc')), 'Bash(ls)']
 SKIP = shutil.ignore_patterns('.git', 'node_modules', '__pycache__')
 
 
@@ -128,8 +130,10 @@ def main():
     tools, allowed = 'Read,Glob,Grep,Edit,Write,Bash', ALLOWED
     if case.get('read_only'):
         tools, allowed = 'Read,Glob,Grep,Bash', READ_ONLY
+    if 'allowed_tests' in case:
+        allowed = ['Edit', 'Write', *READ_ONLY, *case['allowed_tests']]
     if args.arm == 'builtin':
-        tools += ',Task'  # /security-review hands its work to subagents
+        tools, allowed = tools + ',Task', [*allowed, 'Task']  # /security-review hands its work to subagents
     options = ['--model', args.model, '--setting-sources', 'project', '--strict-mcp-config',
                '--permission-mode', 'default', '--tools', tools,
                '--allowedTools', *allowed, '--disallowedTools', *DENIED,
