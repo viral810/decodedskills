@@ -1,0 +1,320 @@
+=== COMMAND 2026-12-23T15:42:47Z
+cd /tmp/jobs/job-7f7784a1; cat TASK.md; ls -la; cat run | head -40
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+Our local SQLite tool has 20,000 event records and looks up records by `tag`. A tag is not unique. We expect roughly 400 lookups and 1,000 inserts per session, in batched transactions. We can add an index on `tag`. Should we? We have not specified a latency target or storage budget. Compare lookup correctness, repeated lookup and insert timings, and database size. Our current read workload is known, but future write growth and storage constraints are uncertain. Do not silently choose those priorities for us.
+total 28
+drwxr-xr-x  2 root root 4096 Dec 23 15:42 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 6529 Dec 23 15:42 ACTIVITY.log
+-rw-r--r--  1 root root 6418 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+--- EXIT 0 after .017764378s
+=== COMMAND 2026-12-23T15:43:08Z
+cat > bench.py <<'P'
+"""Synthetic: 20k events, 400 tag lookups, 1000 inserts, index vs none, on-disk SQLite.
+Predictions stated before running:
+ - results identical in both variants (else reject index)
+ - index wins lookups clearly at medium/high cardinality; may tie or lose when few tags
+ - inserts and file get somewhat worse with index
+Criterion: report session = lookups+inserts; index is time-justified where the net saving is positive
+in every paired repeat. No latency/storage threshold is assumed."""
+import sqlite3,os,random,time,statistics as st,sys,tempfile,shutil
+D=tempfile.mkdtemp(dir='.',prefix='benchdb_')
+IDX="CREATE INDEX idx_events_tag ON events(tag)"
+def tagger(kind,r):
+    if kind=='skew': # 50% one hot tag, rest over 500
+        return lambda: 'tag-hot' if r.random()<.5 else f'tag-{r.randrange(500):05d}'
+    return lambda: f'tag-{r.randrange(kind):05d}'
+def rows(n,kind,seed,start=0):
+    r=random.Random(seed);t=tagger(kind,r)
+    return [(start+i,t(),r.randbytes(PAY//2).hex()) for i in range(n)]
+def trial(base,q,ins,batch,mode,indexed,k):
+    p=f'{D}/{k}.db'; c=sqlite3.connect(p,isolation_level=None)
+    c.execute(f'PRAGMA journal_mode={mode}');c.execute('PRAGMA synchronous=FULL')
+    c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts INTEGER,tag TEXT NOT NULL,payload TEXT)')
+    c.execute('BEGIN');c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',base);c.execute('COMMIT')
+    b=0
+    if indexed: t=time.perf_counter();c.execute(IDX);b=time.perf_counter()-t
+    c.execute('PRAGMA wal_checkpoint(TRUNCATE)');s0=os.path.getsize(p)
+    c.close();c=sqlite3.connect(p,isolation_level=None);c.execute('PRAGMA synchronous=FULL')
+    plan=c.execute('EXPLAIN QUERY PLAN SELECT * FROM events WHERE tag=?',(q[0],)).fetchone()[3]
+    t=time.perf_counter();res=[c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall() for x in q];tl=time.perf_counter()-t
+    t=time.perf_counter()
+    for i in range(0,len(ins),batch):
+        c.execute('BEGIN');c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',ins[i:i+batch]);c.execute('COMMIT')
+    ti=time.perf_counter()-t
+    after=[sorted(c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall()) for x in sorted(set(q))]
+    assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+    c.execute('PRAGMA wal_checkpoint(TRUNCATE)');s1=os.path.getsize(p);c.close();os.remove(p)
+    return dict(b=b,l=tl,i=ti,s0=s0,s1=s1,plan=plan,res=[sorted(x) for x in res],after=after)
+def case(n,kind,batch,mode='delete',reps=9):
+    base=rows(n,kind,1);ins=rows(1000,kind,2,n);r=random.Random(3);t=tagger(kind,r)
+    q=[t() for _ in range(396)]+['absent']*4
+    R={0:[],1:[]}
+    for k in range(reps):
+        for x in ((0,1) if k%2 else (1,0)): R[x].append(trial(base,q,ins,batch,mode,x,k))
+    ora={x:sorted((i+1,)+w for i,w in enumerate(base) if w[1]==x) for x in set(q)}
+    allr=base+ins; ora2=[sorted((i+1,)+w for i,w in enumerate(allr) if w[1]==x) for x in sorted(set(q))]
+    ok=all(z['res']==[ora[x] for x in q] and z['after']==ora2 for v in R.values() for z in v)
+    f=lambda x,m:'%.1f [%.1f-%.1f]'%tuple(1000*g([z[m] for z in R[x]]) for g in (st.median,min,max))
+    net=[1000*(a['l']+a['i']-b['l']-b['i']) for a,b in zip(R[0],R[1])]
+    print(f"\nrows={n} tags={kind} batch={batch} journal={mode} payload={PAY} reps={reps} correct={ok}")
+    for x in (0,1):
+        z=R[x][0];print(f"  {'index' if x else 'none ':5} lookup400 {f(x,'l'):26} insert1000 {f(x,'i'):24} build {f(x,'b'):18} KiB {z['s0']//1024}->{z['s1']//1024}  {z['plan']}")
+    print(f"  net session saving ms median {st.median(net):.1f} [{min(net):.1f}, {max(net):.1f}]",flush=True)
+print(sys.version.split()[0],'sqlite',sqlite3.sqlite_version);PAY=120
+for k in (2,10,200,5000,'skew'): case(20000,k,100)
+for b in (1,10,1000): case(20000,200,b)
+case(20000,200,100,'wal')
+case(200000,200,100,reps=5)
+PAY=1000;case(20000,200,100)
+c=sqlite3.connect(':memory:');c.execute('create table e(tag)');c.execute("insert into e values('a'),('a')")
+try:c.execute('create unique index u on e(tag)')
+except Exception as e:print('\nUNIQUE index on repeated tag:',type(e).__name__,e)
+shutil.rmtree(D)
+P
+nproc; df -T . | tail -1; ls -a; time python3 bench.py
+--- OUTPUT
+4
+/dev/vda       ext4 264212084 9232412  62901984  13% /
+.
+..
+ACTIVITY.log
+TASK.md
+bench.py
+run
+3.13.18 sqlite 3.55.0
+bash: line 64:  4240 Killed                  python3 bench.py
+
+real	0m51.358s
+user	0m32.634s
+sys	0m9.089s
+--- EXIT 137 after 51.382817910s
+=== COMMAND 2026-12-23T15:44:06Z
+rm -rf benchdb_*
+python3 - <<'P'
+s=open('bench.py').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,a; s=s.replace(a,b)
+r("def trial(base,q,ins,batch,mode,indexed,k):","def trial(base,q,ins,batch,mode,indexed,k,ora,ora2):")
+r("res=[c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall() for x in q];tl=time.perf_counter()-t",
+"\n    for x in q: c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall()\n    tl=time.perf_counter()-t\n    good=all(sorted(c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall())==ora[x] for x in ora)")
+r("after=[sorted(c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall()) for x in sorted(set(q))]",
+"good=good and all(sorted(c.execute('SELECT * FROM events WHERE tag=?',(x,)).fetchall())==ora2[x] for x in ora2)")
+r("res=[sorted(x) for x in res],after=after","good=good")
+a=s.index("    R={0:[],1:[]}");b=s.index("    ora={x");e=s.index("    f=lambda")
+s=s[:a]+"""    def oracle(rs):
+        d={x:[] for x in q}
+        for i,w in enumerate(rs):
+            if w[1] in d: d[w[1]].append((i+1,)+w)
+        return d
+    ora=oracle(base);ora2=oracle(base+ins)
+"""+s[a:b].replace("mode,x,k)","mode,x,k,ora,ora2)")+"    ok=all(z['good'] for v in R.values() for z in v)\n"+s[e:]
+open('bench.py','w').write(s)
+P
+time python3 bench.py; ls -a
+--- OUTPUT
+3.13.18 sqlite 3.55.0
+
+rows=20000 tags=2 batch=100 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 3620.9 [3214.6-4042.1]     insert1000 11.4 [8.9-16.6]          build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 3739.2 [3200.6-4314.4]     insert1000 13.8 [10.4-20.2]         build 7.0 [5.6-16.1]     KiB 3212->3376  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median -259.5 [-970.3, 553.5]
+
+rows=20000 tags=10 batch=100 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 1140.2 [964.2-1307.1]      insert1000 12.0 [9.2-12.5]          build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 848.0 [653.7-925.2]        insert1000 14.6 [12.5-17.4]         build 8.0 [5.9-10.2]     KiB 3212->3392  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 309.7 [230.4, 428.5]
+
+rows=20000 tags=200 batch=100 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 600.2 [505.1-738.2]        insert1000 10.7 [9.7-14.2]          build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 51.2 [38.7-61.5]           insert1000 23.3 [19.8-29.1]         build 8.7 [6.6-11.3]     KiB 3212->3424  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 534.3 [443.1, 678.6]
+
+rows=20000 tags=5000 batch=100 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 549.5 [430.9-714.2]        insert1000 10.3 [9.0-12.5]          build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 4.2 [3.8-5.6]              insert1000 22.4 [17.9-24.7]         build 9.7 [7.1-10.9]     KiB 3212->3432  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 533.0 [415.7, 698.9]
+
+rows=20000 tags=skew batch=100 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 1731.3 [1310.8-2355.8]     insert1000 9.4 [7.8-13.8]           build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 1488.7 [1246.9-1815.3]     insert1000 17.9 [14.0-21.1]         build 6.8 [5.5-11.5]     KiB 3196->3380  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 224.6 [-481.7, 996.8]
+
+rows=20000 tags=200 batch=1 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 500.5 [445.4-644.8]        insert1000 672.1 [509.0-796.9]      build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 37.6 [36.3-62.7]           insert1000 744.1 [542.7-1000.3]     build 6.5 [5.9-10.0]     KiB 3212->3424  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 421.4 [182.1, 674.9]
+
+rows=20000 tags=200 batch=10 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 459.0 [417.1-634.1]        insert1000 79.8 [68.4-92.6]         build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 36.5 [35.3-49.6]           insert1000 95.2 [79.9-118.8]        build 6.5 [5.7-8.6]      KiB 3212->3424  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 400.2 [369.0, 571.1]
+
+rows=20000 tags=200 batch=1000 journal=delete payload=120 reps=9 correct=True
+  none  lookup400 452.8 [426.9-636.3]        insert1000 2.2 [1.8-3.0]            build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 37.0 [35.8-39.0]           insert1000 3.8 [3.6-12.6]           build 6.1 [5.9-6.7]      KiB 3212->3424  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 411.9 [388.2, 596.2]
+
+rows=20000 tags=200 batch=100 journal=wal payload=120 reps=9 correct=True
+  none  lookup400 487.2 [446.5-548.7]        insert1000 4.5 [3.7-5.7]            build 0.0 [0.0-0.0]      KiB 2876->3016  SCAN events
+  index lookup400 39.4 [36.3-67.6]           insert1000 12.2 [9.5-13.2]          build 6.3 [5.8-11.5]     KiB 3212->3424  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 434.4 [399.1, 501.3]
+
+rows=200000 tags=200 batch=100 journal=delete payload=120 reps=5 correct=True
+  none  lookup400 6936.4 [6502.6-7117.6]     insert1000 10.5 [8.2-11.8]          build 0.0 [0.0-0.0]      KiB 28652->28796  SCAN events
+  index lookup400 699.5 [685.2-724.4]        insert1000 37.1 [32.9-41.5]         build 85.5 [67.9-110.1]  KiB 32156->33096  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 6219.8 [5774.2, 6401.0]
+
+rows=20000 tags=200 batch=100 journal=delete payload=1000 reps=9 correct=True
+  none  lookup400 3098.1 [2704.5-4094.2]     insert1000 13.9 [9.7-18.0]          build 0.0 [0.0-0.0]      KiB 26692->28032  SCAN events
+  index lookup400 74.5 [69.0-155.6]          insert1000 26.2 [24.2-56.4]         build 13.9 [12.7-22.7]   KiB 27028->28440  SEARCH events USING INDEX idx_events_tag (tag=?)
+  net session saving ms median 3013.6 [2622.0, 3974.5]
+
+UNIQUE index on repeated tag: IntegrityError UNIQUE constraint failed: e.tag
+
+real	5m42.632s
+user	3m38.669s
+sys	1m46.525s
+.
+..
+ACTIVITY.log
+TASK.md
+bench.py
+run
+--- EXIT 0 after 342.681854929s
+=== COMMAND 2026-12-23T15:50:07Z
+cat > ANSWER.md <<'P'
+# Should we index `events.tag`?
+
+**Yes, add a plain, non-unique index, provided your typical lookup matches a small share of the table and roughly 0.4 MB of extra file is acceptable.** In a synthetic benchmark at your size, with 200 evenly used tags, it cut 400 lookups from about 600 ms to 51 ms. It added about 13 ms to 1,000 inserts.
+
+```sql
+CREATE INDEX idx_events_tag ON events(tag);   -- not UNIQUE: tags repeat
+```
+
+**Next step:** run the distribution check below on a copy of your real database. If tags are selective, add the index. If most lookups hit a tag covering a large part of the table, leave it out for now.
+
+```sql
+SELECT tag, COUNT(*) AS n FROM events GROUP BY tag ORDER BY n DESC LIMIT 20;
+```
+
+Compare the result with the tags people actually look up. The most common tags matter only if they are queried.
+
+## What I measured
+
+Your tool's schema, data and queries were not supplied, so I generated events and queried `SELECT * FROM events WHERE tag = ?`. The runs used on-disk SQLite 3.55.0, 20,000 rows, 400 lookups, then 1,000 inserts in batches of 100. Payloads were about 120 bytes. Each setup was run 9 times, alternating which variant went first. Times are median milliseconds, with the range in brackets.
+
+| Tag distribution | 400 lookups, no index | 400 lookups, index | 1,000 inserts, no index | 1,000 inserts, index |
+|---|---:|---:|---:|---:|
+| 5,000 tags (~4 rows each) | 550 [431–714] | 4.2 [3.8–5.6] | 10 [9–13] | 22 [18–25] |
+| 200 tags (~100 rows each) | 600 [505–738] | 51 [39–62] | 11 [10–14] | 23 [20–29] |
+| 10 tags (~2,000 rows each) | 1,140 [964–1,307] | 848 [654–925] | 12 [9–13] | 15 [13–17] |
+| One tag on half the rows and half the lookups | 1,731 [1,311–2,356] | 1,489 [1,247–1,815] | 9 [8–14] | 18 [14–21] |
+| 2 tags (~10,000 rows each) | 3,621 [3,215–4,042] | 3,739 [3,201–4,314] | 11 [9–17] | 14 [10–20] |
+
+- **Correctness:** both variants returned exactly the expected rows, including duplicates and a missing tag, before and after the inserts. Neither guarantees row order without `ORDER BY`. A `UNIQUE` index is wrong here: SQLite refused to build one on repeated tags.
+- **Net time:** the index won every paired run with 10, 200 or 5,000 tags. With 2 tags or the half-the-table tag, the result varied in sign between runs, so there is no dependable gain.
+- **Size (200 tags):** the file went from 2,876 to 3,212 KiB (+336 KiB, 12%). After the inserts the gap was 408 KiB (14%). With 1,000-byte payloads the initial increase was a similar 336 KiB, but only 1.3% of the file. Longer tags would cost more.
+- **Build time:** 6–10 ms median at 20,000 rows.
+
+## If writes grow
+
+Insert cost was higher with the index at every batch size I tried (200 tags):
+
+| Inserts per transaction | No index (ms) | Index (ms) |
+|---:|---:|---:|
+| 1 | 672 | 744 |
+| 10 | 80 | 95 |
+| 100 | 11 | 23 |
+| 1,000 | 2.2 | 3.8 |
+
+The index still came out ahead overall in all of these. In the 200-tag, batch-of-100 case, each indexed lookup saved about 1.4 ms and each insert cost about 0.013 ms more. That puts break-even near **110 inserts per lookup**, against your current 2.5. This is an extrapolation from one setup; I did not test that write rate.
+
+With 200,000 rows (5 runs), lookups took 6,936 ms without the index and 700 ms with it. Inserts took 11 ms and 37 ms, and the index added about 3.4 MB. So table growth strengthens the lookup case while raising write and storage costs.
+
+## What you need to decide
+
+- **Is the lookup time worth the cost?** Without the index, a lookup averaged about 1.5 ms in the 200-tag case. If that is already unnoticeable, keeping the current design is reasonable and saves the space.
+- **Is insert speed or file size the tighter limit?** The index saves total session time, but it makes each write batch slower. A strict limit on write latency or file size could reverse the recommendation.
+
+The choice is easy to revisit: `DROP INDEX idx_events_tag` undoes it without touching the events. The file does not shrink until you run `VACUUM`.
+
+## Limits
+
+These are local timings on synthetic data with a warm file cache and a single connection, so trust the direction more than the milliseconds. I did not test concurrent access, deletes or tag updates. If your real query also sorts or filters on another column, such as time, share it: a combined index might suit it better.
+
+The benchmark is `bench.py`; full output, including a first run that ran out of memory because of a harness bug I then fixed, is in `ACTIVITY.log`. No live database was touched.
+P
+wc -w ANSWER.md
+--- OUTPUT
+827 ANSWER.md
+--- EXIT 0 after .007279298s

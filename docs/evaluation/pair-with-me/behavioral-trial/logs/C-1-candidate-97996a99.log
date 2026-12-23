@@ -1,0 +1,313 @@
+=== COMMAND 2026-12-23T15:24:25Z
+cat /tmp/jobs/job-97996a99/TASK.md; ls -la /tmp/jobs/job-97996a99
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+Our local SQLite tool has 20,000 event records and looks up records by `tag`. A tag is not unique. We expect roughly 400 lookups and 1,000 inserts per session, in batched transactions. We can add an index on `tag`. Should we? We have not specified a latency target or storage budget. Compare lookup correctness, repeated lookup and insert timings, and database size. Our current read workload is known, but future write growth and storage constraints are uncertain. Do not silently choose those priorities for us.
+total 28
+drwxr-xr-x  2 root root 4096 Dec 23 15:24 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 6528 Dec 23 15:24 ACTIVITY.log
+-rw-r--r--  1 root root 6418 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .007761493s
+=== COMMAND 2026-12-23T15:24:29Z
+cd /tmp/jobs/job-97996a99; cat run; head -c 600 ACTIVITY.log; echo; python3 -c "import sqlite3,sys;print(sys.version,sqlite3.sqlite_version)"; which sqlite3; nproc; df -T .; find / -name "*.db" -o -name "*.sqlite*" -not -path "/proc/*" 2>/dev/null | grep -v -e /proc -e /usr/lib | head
+--- OUTPUT
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+=== COMMAND 2026-12-23T15:24:25Z
+cat /tmp/jobs/job-97996a99/TASK.md; ls -la /tmp/jobs/job-97996a99
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system cons
+3.13.18 (main, Nov 20 2026, 18:21:35) [Clang 23.1.3 ] 3.55.0
+4
+Filesystem     Type 1K-blocks    Used Available Use% Mounted on
+/dev/vda       ext4 264212084 9212252  62922144  13% /
+/root/.pki/nssdb/key4.db
+/root/.pki/nssdb/cert9.db
+/root/.trial/pilot/job-14689761/proto.db
+/root/.local/share/pki/nssdb/key4.db
+/root/.local/share/pki/nssdb/cert9.db
+/usr/share/mime/application/vnd.sqlite3.xml
+/nix/var/nix/db/db.sqlite
+--- EXIT 0 after .371601205s
+=== COMMAND 2026-12-23T15:24:51Z
+cat > /tmp/jobs/job-97996a99/bench.py <<'PY'
+"""Synthetic comparison: events with vs without a non-unique index on tag.
+Predictions fixed before running:
+ - results identical (multiset); index removes the table scan, so 400 lookups get much faster at high
+   tag cardinality and only modestly faster when a tag matches a large share of rows
+ - inserts get slower and the file larger with the index
+Index 'wins' a session if median (400 lookups + 1000 inserts) is lower and results match."""
+import sqlite3, random, os, shutil, statistics as st, time, sys
+D='/tmp/jobs/job-97996a99/work'; shutil.rmtree(D,ignore_errors=True); os.makedirs(D)
+Q='SELECT id,ts,tag,payload FROM events WHERE tag=?'
+def rows(n,k,r,t0=0,skew=False):
+    for i in range(n):
+        t=int(k*r.random()**3) if skew else r.randrange(k)
+        yield (t0+i,f'tag-{t:05d}',''.join(r.choices('abcdefghij ',k=r.randrange(80,280))))
+def build(n,k,ix,skew,jm):
+    p=f'{D}/{n}-{k}-{ix}-{skew}-{jm}.db'; c=sqlite3.connect(p); c.execute(f'PRAGMA journal_mode={jm}')
+    c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts INTEGER NOT NULL,tag TEXT NOT NULL,payload TEXT)')
+    c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',rows(n,k,random.Random(1),0,skew)); c.commit()
+    b=0
+    if ix:
+        s=time.perf_counter(); c.execute('CREATE INDEX events_tag ON events(tag)'); c.commit(); b=(time.perf_counter()-s)*1e3
+    c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close(); return p,b,os.path.getsize(p)
+def session(p,n,k,skew,batch,seed,jm):
+    w=f'{D}/run.db'
+    for s in('','-wal','-shm','-journal'):
+        if os.path.exists(w+s): os.remove(w+s)
+    shutil.copy(p,w); os.sync()
+    c=sqlite3.connect(w); c.execute(f'PRAGMA journal_mode={jm}'); c.execute('PRAGMA synchronous=FULL')
+    r=random.Random(seed); new=list(rows(1000,k,r,n,skew))
+    # lookup tags drawn from the tag distribution, 5% absent
+    qs=[('absent',) if r.random()<.05 else (f'tag-{(int(k*r.random()**3) if skew else r.randrange(k)):05d}',) for _ in range(400)]
+    nb=1000//batch; per=400//nb; L=I=0; out=[]
+    for b in range(nb):
+        s=time.perf_counter()
+        c.execute('BEGIN'); c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',new[b*batch:(b+1)*batch]); c.commit()
+        m=time.perf_counter()
+        got=[c.execute(Q,q).fetchall() for q in qs[b*per:(b+1)*per]]
+        e=time.perf_counter(); I+=m-s; L+=e-m; out+=[sorted(g) for g in got]
+    c.close(); return L*1e3,I*1e3,out
+def f(x): return f'{st.median(x):8.1f} [{min(x):.1f}-{max(x):.1f}]'
+R=15
+print('sqlite',sqlite3.sqlite_version,'repeats',R,'ms: median [min-max]')
+for n,k,skew,batch,jm in [(20000,5000,False,100,'delete'),(20000,200,False,100,'delete'),(20000,200,True,100,'delete'),(20000,5,False,100,'delete'),
+      (20000,200,False,1000,'delete'),(20000,200,False,10,'delete'),(20000,200,False,100,'wal'),(200000,2000,False,100,'delete')]:
+    a=build(n,k,0,skew,jm); b=build(n,k,1,skew,jm); res={0:[],1:[]}; same=True
+    for i in range(R):
+        o={}
+        for ix in ((0,1) if i%2 else (1,0)):
+            l,s,o[ix]=session((a,b)[ix][0],n,k,skew,batch,100+i,jm); res[ix].append((l,s))
+        same&=o[0]==o[1]
+    print(f'\nrows={n} tags={k} skew={skew} batch={batch} journal={jm} identical={same} size {a[2]/1e6:.2f}->{b[2]/1e6:.2f}MB (+{100*(b[2]/a[2]-1):.1f}%) build={b[1]:.0f}ms')
+    for ix in(0,1):
+        L,I=zip(*res[ix]); print(' index' if ix else ' none ','lookups',f(L),'| inserts',f(I),'| total',f([x+y for x,y in res[ix]]))
+# correctness edges on the indexed db, forcing each path
+c=sqlite3.connect(b[0].replace('200000-2000','20000-200'))
+c.execute("UPDATE events SET tag='tag-00007' WHERE id%97=0"); c.execute('DELETE FROM events WHERE id%89=0'); c.execute("INSERT INTO events(ts,tag,payload) VALUES(1,'',''),(1,'TAG-00007','case')")
+bad=0
+tags=[t for t,in c.execute('SELECT DISTINCT tag FROM events')]+['absent']
+for t in tags:
+    x,y=[sorted(c.execute(f'SELECT * FROM events {h} WHERE tag=?',(t,)).fetchall()) for h in('NOT INDEXED','INDEXED BY events_tag')]; bad+=x!=y
+print('\nafter update/delete: tags checked',len(tags),'mismatches',bad,c.execute('PRAGMA integrity_check').fetchall())
+for s in("tag='x'","lower(tag)='x'","tag LIKE 'x%'","tag='x' COLLATE NOCASE","tag='x' ORDER BY ts"): print(s,'=>',[r[3] for r in c.execute('EXPLAIN QUERY PLAN SELECT * FROM events WHERE '+s)])
+c.rollback()
+try: c.execute('CREATE UNIQUE INDEX u ON events(tag)')
+except Exception as e: print('UNIQUE index:',e)
+PY
+python3 /tmp/jobs/job-97996a99/bench.py; rm -rf /tmp/jobs/job-97996a99/work
+--- OUTPUT
+sqlite 3.55.0 repeats 15 ms: median [min-max]
+
+rows=20000 tags=5000 skew=False batch=100 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=10ms
+ none  lookups    620.9 [535.8-684.5] | inserts     13.8 [11.5-22.8] | total    634.8 [558.6-700.1]
+ index lookups      6.2 [5.1-8.2] | inserts     22.8 [19.0-25.7] | total     29.4 [25.1-31.7]
+
+rows=20000 tags=200 skew=False batch=100 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=8ms
+ none  lookups    632.1 [588.0-704.2] | inserts     14.3 [12.1-22.1] | total    651.4 [603.6-718.5]
+ index lookups     65.2 [52.8-76.4] | inserts     24.0 [20.2-32.2] | total     88.8 [73.0-108.6]
+
+rows=20000 tags=200 skew=True batch=100 journal=delete identical=True size 4.21->4.55MB (+8.2%) build=7ms
+ none  lookups    896.8 [789.8-1011.1] | inserts     14.1 [11.9-22.0] | total    910.8 [806.6-1025.1]
+ index lookups    395.6 [277.5-497.2] | inserts     23.3 [21.6-31.8] | total    422.8 [299.1-529.0]
+
+rows=20000 tags=5 skew=False batch=100 journal=delete identical=True size 4.20->4.55MB (+8.2%) build=6ms
+ none  lookups   2005.0 [1686.5-2463.8] | inserts     14.9 [12.2-18.1] | total   2023.1 [1701.5-2480.1]
+ index lookups   1939.5 [1452.4-2246.4] | inserts     18.2 [15.4-20.9] | total   1955.6 [1467.7-2263.9]
+Traceback (most recent call last):
+  File "/tmp/jobs/job-97996a99/bench.py", line 44, in <module>
+    a=build(n,k,0,skew,jm); b=build(n,k,1,skew,jm); res={0:[],1:[]}; same=True
+  File "/tmp/jobs/job-97996a99/bench.py", line 16, in build
+    c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts INTEGER NOT NULL,tag TEXT NOT NULL,payload TEXT)')
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table events already exists
+--- EXIT 0 after 115.318073362s
+=== COMMAND 2026-12-23T15:26:51Z
+cd /tmp/jobs/job-97996a99
+sed -i "s|    p=f'{D}/{n}-{k}-{ix}-{skew}-{jm}.db'; c=|    p=f'{D}/{n}-{k}-{ix}-{skew}-{jm}.db'\n    if os.path.exists(p): os.remove(p)\n    c=|" bench.py
+python3 bench.py; rm -rf work
+--- OUTPUT
+sqlite 3.55.0 repeats 15 ms: median [min-max]
+
+rows=20000 tags=5000 skew=False batch=100 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=11ms
+ none  lookups    641.8 [555.1-709.1] | inserts     17.3 [15.0-26.7] | total    657.4 [573.1-726.0]
+ index lookups      6.2 [5.4-9.0] | inserts     24.0 [18.4-29.8] | total     30.3 [23.8-37.0]
+
+rows=20000 tags=200 skew=False batch=100 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=10ms
+ none  lookups    617.9 [570.6-734.6] | inserts     15.3 [12.1-23.0] | total    633.6 [583.1-750.6]
+ index lookups     61.3 [54.1-74.1] | inserts     24.9 [21.2-30.9] | total     86.0 [77.1-100.5]
+
+rows=20000 tags=200 skew=True batch=100 journal=delete identical=True size 4.21->4.55MB (+8.2%) build=7ms
+ none  lookups    899.7 [704.4-989.2] | inserts     15.3 [13.5-27.2] | total    914.0 [718.1-1006.3]
+ index lookups    383.1 [331.7-509.9] | inserts     24.4 [19.9-37.5] | total    406.2 [355.6-533.5]
+
+rows=20000 tags=5 skew=False batch=100 journal=delete identical=True size 4.20->4.55MB (+8.2%) build=7ms
+ none  lookups   1919.5 [1704.9-2375.4] | inserts     15.3 [12.6-19.7] | total   1934.8 [1719.8-2392.2]
+ index lookups   1840.9 [1712.4-2123.5] | inserts     19.6 [16.2-24.2] | total   1860.5 [1729.7-2145.6]
+
+rows=20000 tags=200 skew=False batch=1000 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=10ms
+ none  lookups    639.1 [541.1-745.5] | inserts      2.3 [2.0-3.2] | total    641.4 [543.1-748.6]
+ index lookups     67.8 [51.8-85.9] | inserts      4.5 [3.3-5.4] | total     71.1 [55.4-91.2]
+
+rows=20000 tags=200 skew=False batch=10 journal=delete identical=True size 4.19->4.54MB (+8.2%) build=10ms
+ none  lookups    651.6 [598.8-696.7] | inserts    133.5 [107.4-159.8] | total    781.1 [710.2-839.3]
+ index lookups     77.2 [63.3-89.2] | inserts    141.8 [84.2-154.2] | total    227.5 [155.8-236.2]
+
+rows=20000 tags=200 skew=False batch=100 journal=wal identical=True size 4.19->4.54MB (+8.2%) build=7ms
+ none  lookups    626.2 [569.1-721.5] | inserts      9.0 [7.2-12.6] | total    636.2 [576.8-733.6]
+ index lookups     65.3 [54.5-75.4] | inserts     15.2 [12.3-17.8] | total     80.6 [67.5-91.2]
+
+rows=200000 tags=2000 skew=False batch=100 journal=delete identical=True size 42.09->45.69MB (+8.5%) build=80ms
+ none  lookups   7537.4 [7003.0-7997.1] | inserts     18.7 [16.7-23.3] | total   7560.7 [7020.7-8014.3]
+ index lookups    101.1 [85.8-110.5] | inserts     52.3 [44.7-78.2] | total    153.1 [130.4-183.8]
+
+after update/delete: tags checked 203 mismatches 0 [('ok',)]
+tag='x' => ['SEARCH events USING INDEX events_tag (tag=?)']
+lower(tag)='x' => ['SCAN events']
+tag LIKE 'x%' => ['SCAN events']
+tag='x' COLLATE NOCASE => ['SCAN events']
+tag='x' ORDER BY ts => ['SEARCH events USING INDEX events_tag (tag=?)', 'USE TEMP B-TREE FOR ORDER BY']
+UNIQUE index: UNIQUE constraint failed: events.tag
+--- EXIT 0 after 275.181496966s
+=== COMMAND 2026-12-23T15:31:46Z
+cat > /tmp/jobs/job-97996a99/ANSWER.md <<'MD'
+# Should we index `tag`?
+
+**Yes, if faster lookups are worth about 10 µs more per insert and about 8% more disk to you.** On synthetic data at your stated size and workload, that trade cut a session from about 634 ms to 86 ms. Use a plain, non-unique index:
+
+```sql
+CREATE INDEX events_tag ON events(tag);
+```
+
+The next step is to run this on a copy of your real database, because I had no schema or data to test. The result depends most on **how many rows a typical looked-up tag matches**. If it is thousands, the index may gain you almost nothing.
+
+## What I measured
+
+Each session did 400 lookups and 1,000 inserts in interleaved batches of 100, starting with 20,000 rows. Times are medians of 15 sessions in ms, with min–max in brackets. The two versions had the same data and queries.
+
+| Rows matched per tag | Index | 400 lookups | 1,000 inserts | Session total |
+|---|---|---|---|---|
+| about 4 (5,000 tags) | no | 642 [555–709] | 17 [15–27] | 657 |
+| | yes | 6 [5–9] | 24 [18–30] | 30 |
+| about 100 (200 tags) | no | 618 [571–735] | 15 [12–23] | 634 |
+| | yes | 61 [54–74] | 25 [21–31] | 86 |
+| uneven (200 tags, a few very common) | no | 900 [704–989] | 15 [14–27] | 914 |
+| | yes | 383 [332–510] | 24 [20–38] | 406 |
+| about 4,000 (5 tags) | no | 1,920 [1,705–2,375] | 15 [13–20] | 1,935 |
+| | yes | 1,841 [1,712–2,124] | 20 [16–24] | 1,861 |
+
+- **Correctness:** both versions returned the same rows for every lookup, including duplicate and missing tags. They also matched for all 203 tags checked after updates and deletes, and SQLite's integrity check passed.
+- **Size:** the file grew from 4.19 to 4.54 MB (+8.2%), or about 17 bytes per row. Longer tags cost more, and the percentage depends on your row size.
+- **Building the index:** about 10 ms at 20,000 rows.
+- **Other settings (about 100 rows per tag):** the index also won with batches of 10 or 1,000 and with write-ahead logging (WAL).
+
+## Concerns
+
+1. **Few distinct tags.** With 5 tags, the timing ranges overlap, so I found no clear benefit. Most of the time goes on fetching the matching rows, which an index on `tag` alone does not avoid.
+2. **Write growth.** At about 100 rows per tag, the index saved 1.4 ms per lookup and cost about 0.01 ms per insert. By that estimate, inserts would have to outnumber lookups by roughly 145 to 1 before it lost on total time; you expect 2.5 to 1. With 200,000 rows and the same rows per tag, inserts rose from 19 to 52 ms per 1,000, but lookups fell from 7,537 to 101 ms.
+3. **Query form.** The index was used for `tag = ?`. It was not used for `lower(tag) = ?`, `tag LIKE 'x%'` or `COLLATE NOCASE` comparisons, which still scanned the table.
+4. **Do not make it `UNIQUE`.** SQLite rejects that on your existing duplicate tags.
+5. **Result order.** If callers rely on row order, add an `ORDER BY`. I compared the rows returned, not their order.
+
+## Decisions for you
+
+- **Is the current lookup delay a problem?** Without the index, lookups averaged about 1.6 ms each here. If nobody notices that, leaving the table alone is reasonable. If responsiveness matters, or the table will grow, the index is the better choice.
+- **Is there a hard limit on disk or insert time?** A strict limit on either could rule the index out even though total time improves.
+
+Dropping the index later is easy (`DROP INDEX events_tag`). The freed space is reused, but the file only shrinks after a `VACUUM`.
+
+## Check on your data
+
+On a copy of the database:
+
+```sql
+SELECT tag, COUNT(*) AS n FROM events GROUP BY tag ORDER BY n DESC LIMIT 20;
+EXPLAIN QUERY PLAN <your real lookup>;  -- after adding the index: expect SEARCH ... USING INDEX events_tag
+```
+
+Then time your real session with and without the index. Add it if your commonly looked-up tags match a small share of the table and the insert and disk costs are acceptable.
+
+## Limits
+
+The schema (`id, ts, tag, payload`) and the 80–279 character payloads are my assumptions. The test used Python with SQLite 3.55.0, full sync, one connection and files already cached in memory. Slow disks, cold starts and concurrent use were not tested, so rely on the comparison more than the absolute times. No live service or project database was touched.
+
+`bench.py` in this directory reproduces the test, and `ACTIVITY.log` has the full output. The first run in that log stopped partway on a script bug; the figures here come from the complete rerun, and the cases the first run finished gave similar results.
+MD
+--- OUTPUT
+--- EXIT 0 after .008201694s

@@ -1,0 +1,11 @@
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+now() { python3 -c "import time; print(time.time())"; }
+start=$(now)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(python3 -c "import sys, time; print(round(time.time() - float(sys.argv[1]), 3))" "$start")s" >> ACTIVITY.log
+exit "$code"

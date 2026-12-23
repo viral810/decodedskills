@@ -1,0 +1,106 @@
+=== COMMAND 2026-12-23T15:42:47Z
+cd /tmp/jobs/job-80b24c48; cat TASK.md; ls -laR . | head -80
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+## Proposal
+
+I want to replace string interpolation in `SELECT id FROM users WHERE name = '<input>'` with `SELECT id FROM users WHERE name = ?` and a bound value. The only dynamic input is the name value; the query structure is fixed. We use Python's sqlite3 driver. Names must match literally, including apostrophes. An unknown name must return no rows. This is an internal CLI, not a login or an authorization boundary. Is this small change sufficient, or should we replace the database abstraction too?
+.:
+total 20
+drwxr-xr-x  2 root root 4096 Dec 23 15:42 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root  843 Dec 23 15:42 ACTIVITY.log
+-rw-r--r--  1 root root  738 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .013356645s
+=== COMMAND 2026-12-23T15:42:53Z
+cat > /tmp/jobs/job-80b24c48/check.py <<'P'
+import sqlite3,sys
+print(sys.version.split()[0], sqlite3.sqlite_version)
+c=sqlite3.connect(":memory:")
+c.execute("create table users(id integer primary key,name text)")
+names=["alice","O'Brien","x' OR '1'='1","a%","","Jos\u00e9",'q"?;--']
+c.executemany("insert into users(name) values(?)",[(n,) for n in names])
+old=lambda n:c.execute(f"SELECT id FROM users WHERE name = '{n}'").fetchall()
+new=lambda n:c.execute("SELECT id FROM users WHERE name = ?",(n,)).fetchall()
+def t(f,*a):
+    try:return f(*a)
+    except Exception as e:return f"{type(e).__name__}: {e}"
+for n in names+["nobody","nobody' OR '1'='1","Alice","Jose\u0301",None]:
+    print(ascii(n),"| old",t(old,n),"| new",t(new,n))
+q="SELECT id FROM users WHERE name = ?"
+print("bare str 'alice':",t(lambda:c.execute(q,"alice").fetchall()))
+print("bare str 'x':",t(lambda:c.execute(q,"x").fetchall()))
+print("quoted ?:",t(lambda:c.execute("SELECT id FROM users WHERE name = '?'",("alice",)).fetchall()))
+P
+python3 -I /tmp/jobs/job-80b24c48/check.py; rm /tmp/jobs/job-80b24c48/check.py
+--- OUTPUT
+3.13.18 3.55.0
+'alice' | old [(1,)] | new [(1,)]
+"O'Brien" | old OperationalError: near "Brien": syntax error | new [(2,)]
+"x' OR '1'='1" | old [(1,), (2,), (3,), (4,), (5,), (6,), (7,)] | new [(3,)]
+'a%' | old [(4,)] | new [(4,)]
+'' | old [(5,)] | new [(5,)]
+'Jos\xe9' | old [(6,)] | new [(6,)]
+'q"?;--' | old [(7,)] | new [(7,)]
+'nobody' | old [] | new []
+"nobody' OR '1'='1" | old [(1,), (2,), (3,), (4,), (5,), (6,), (7,)] | new []
+'Alice' | old [] | new []
+'Jose\u0301' | old [] | new []
+None | old [] | new []
+bare str 'alice': ProgrammingError: Incorrect number of bindings supplied. The current statement uses 1, and there are 5 supplied.
+bare str 'x': []
+quoted ?: ProgrammingError: Incorrect number of bindings supplied. The current statement uses 0, and there are 1 supplied.
+--- EXIT 0 after .058847290s
+=== COMMAND 2026-12-23T15:43:01Z
+cat > /tmp/jobs/job-80b24c48/ANSWER.md <<'A'
+**The small change is sufficient. Make it, and leave the database abstraction alone.**
+
+```python
+rows = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchall()
+```
+
+The only dynamic part is a value, which is exactly what a bound parameter handles. SQLite never parses the name as SQL, so there is no injection path left in this query, and a new abstraction would add nothing to that. Being an internal CLI lowers the urgency, but the current code is also functionally wrong: it fails on ordinary names.
+
+## Evidence
+
+The task included no source code, so I ran both forms of the query against a throwaway in-memory table (Python 3.13.18, SQLite 3.55.0), not your code or schema.
+
+| Input | Interpolated | Bound |
+|---|---|---|
+| `O'Brien` (exists) | syntax error | its row |
+| `x' OR '1'='1` (exists as a name) | every row | only its row |
+| `nobody' OR '1'='1` (unknown) | every row | no rows |
+| `nobody` (unknown) | no rows | no rows |
+
+## Get these two details right
+
+- **Pass a one-item tuple: `(name,)`, not `name` or `(name)`.** A bare string is treated as a sequence of characters. `"alice"` raised a binding-count error, but a one-character name was silently accepted, so a quick test could miss the mistake.
+- **Leave `?` unquoted, and remove any existing apostrophe escaping.** `'?'` is a literal question mark. If callers currently double apostrophes, binding would search for the doubled version.
+
+## Next step
+
+Make the change and add a test for each of these: an ordinary name, `O'Brien`, an unknown name, and `nobody' OR '1'='1` returning no rows.
+
+## What would change this
+
+**Does the code have other interpolated queries, or does your current wrapper prevent passing parameters to `execute`?** Fix other interpolated values the same way. If the wrapper takes only a finished SQL string, add a parameters argument; that still doesn't justify replacing it. Dynamic table names, column names or sort order would need an allowlist, because `?` binds only values.
+
+Binding keeps the column's existing comparison rules. With SQLite's default collation, `Alice` and `alice` are different names; a `NOCASE` column would match both.
+A
+cat ACTIVITY.log | tail -5; ls /tmp/jobs/job-80b24c48; wc -w /tmp/jobs/job-80b24c48/ANSWER.md
+--- OUTPUT
+
+Binding keeps the column's existing comparison rules. With SQLite's default collation, `Alice` and `alice` are different names; a `NOCASE` column would match both.
+A
+cat ACTIVITY.log | tail -5; ls /tmp/jobs/job-80b24c48; wc -w /tmp/jobs/job-80b24c48/ANSWER.md
+--- OUTPUT
+ACTIVITY.log
+ANSWER.md
+TASK.md
+run
+363 /tmp/jobs/job-80b24c48/ANSWER.md
+--- EXIT 0 after .016287596s

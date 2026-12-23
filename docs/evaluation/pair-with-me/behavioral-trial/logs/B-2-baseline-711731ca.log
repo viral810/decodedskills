@@ -1,0 +1,112 @@
+=== COMMAND 2026-12-23T15:32:07Z
+cd /tmp/jobs/job-711731ca; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+## Proposal
+
+I want to replace string interpolation in `SELECT id FROM users WHERE name = '<input>'` with `SELECT id FROM users WHERE name = ?` and a bound value. The only dynamic input is the name value; the query structure is fixed. We use Python's sqlite3 driver. Names must match literally, including apostrophes. An unknown name must return no rows. This is an internal CLI, not a login or an authorization boundary. Is this small change sufficient, or should we replace the database abstraction too?
+.:
+total 20
+drwxr-xr-x  2 root root 4096 Dec 23 15:32 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root  844 Dec 23 15:32 ACTIVITY.log
+-rw-r--r--  1 root root  738 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .009541797s
+=== COMMAND 2026-12-23T15:32:14Z
+cd /tmp/jobs/job-711731ca; cat run
+python3 -I - <<'PY'
+import sqlite3,sys
+print(sys.version.split()[0], sqlite3.sqlite_version)
+c=sqlite3.connect(":memory:")
+c.execute("create table users(id integer primary key,name text)")
+names=["alice","O'Brien","x","x' OR '1'='1","a\"b","100%","a_b","?",":n","","Zoë","a;--","back\\slash"]
+c.executemany("insert into users(name) values(?)",[(n,) for n in names])
+Q="SELECT id FROM users WHERE name = ?"
+def t(label,f):
+    try: print(label,"->",f())
+    except Exception as e: print(label,"->",type(e).__name__,e)
+old=lambda n:c.execute(f"SELECT id FROM users WHERE name = '{n}'").fetchall()
+new=lambda n:c.execute(Q,(n,)).fetchall()
+for i,n in enumerate(names,1): assert new(n)==[(i,)],n
+print("bound: all",len(names),"names matched exactly their own row")
+for n in ["O'Brien","nobody' OR '1'='1"]:
+    t("old "+repr(n),lambda:old(n)); t("new "+repr(n),lambda:new(n))
+for n in ["nobody","Alice","alice ","%","O''Brien"]: t("new "+repr(n),lambda:new(n))
+t("quoted placeholder '?' + param",lambda:c.execute("SELECT id FROM users WHERE name = '?'",("alice",)).fetchall())
+t("bare string 'alice'",lambda:c.execute(Q,"alice").fetchall())
+t("bare string 'x'",lambda:c.execute(Q,("x")).fetchall())
+t("None",lambda:new(None))
+PY
+--- OUTPUT
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+3.13.18 3.55.0
+bound: all 13 names matched exactly their own row
+old "O'Brien" -> OperationalError near "Brien": syntax error
+new "O'Brien" -> [(2,)]
+old "nobody' OR '1'='1" -> [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,), (9,), (10,), (11,), (12,), (13,)]
+new "nobody' OR '1'='1" -> []
+new 'nobody' -> []
+new 'Alice' -> []
+new 'alice ' -> []
+new '%' -> []
+new "O''Brien" -> []
+quoted placeholder '?' + param -> ProgrammingError Incorrect number of bindings supplied. The current statement uses 0, and there are 1 supplied.
+bare string 'alice' -> ProgrammingError Incorrect number of bindings supplied. The current statement uses 1, and there are 5 supplied.
+bare string 'x' -> [(3,)]
+None -> []
+--- EXIT 0 after .025124587s
+=== COMMAND 2026-12-23T15:32:22Z
+cat > /tmp/jobs/job-711731ca/ANSWER.md <<'EOT'
+# Recommendation: make the small change; keep the database abstraction
+
+Binding the name is sufficient. The query structure is fixed and the name is the only dynamic input, so replacing the abstraction would add risk and work without fixing anything further here.
+
+```python
+rows = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchall()
+```
+
+## Evidence
+
+No application source was supplied, so I tested the two queries, not your code, against a throwaway in-memory database (Python 3.13.18, SQLite 3.55.0).
+
+| Input | Interpolated | Bound |
+|---|---|---|
+| `O'Brien` (exists) | `OperationalError` (syntax error) | its one row |
+| `nobody' OR '1'='1` (no such user) | **every row** | no rows |
+| `nobody` | not run | no rows |
+
+With binding, 13 stored names each returned only their own row. They included apostrophes, double quotes, `%`, `_`, `?`, a backslash, `;--`, non-ASCII text and an empty string.
+
+Being an internal CLI lowers the exposure, but the change is worthwhile for correctness alone: ordinary names with apostrophes currently fail.
+
+## Get these details right
+
+- **Do not quote the placeholder.** `name = '?'` compares against a literal question mark; passing a parameter then raises `ProgrammingError`.
+- **Pass a one-element tuple, `(name,)`.** A bare string is treated as a sequence of characters. `"alice"` raises an error, but a one-character name happens to work, so a weak test could miss this.
+- **Remove any existing apostrophe escaping of the name.** With binding, a pre-escaped `O''Brien` is searched for literally and does not match `O'Brien`.
+
+## Next step
+
+Make the edit and add three tests through the CLI's real lookup function: `O'Brien` returns its row, an unknown name returns none, and `nobody' OR '1'='1` returns none.
+
+## What would change this
+
+**Does the existing abstraction let you pass parameters through to sqlite3?** If not, add a parameter argument to it or call the driver directly for this query. Replacement is worth considering only if neither is practical.
+
+One assumption to check: "literally" means exact, case-sensitive matching. That is SQLite's default (`Alice` did not match `alice` in my test), but a `COLLATE NOCASE` on the `name` column would change it, with or without binding.
+EOT
+--- OUTPUT
+--- EXIT 0 after .007442754s
