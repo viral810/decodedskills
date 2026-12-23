@@ -64,6 +64,22 @@ and its commands and output. Condition names, the skill name, and the reading of
   reported. A poor answer is never replaced. A run that read the skill, answer
   key, or another run's files without being given them is reported as contaminated.
 
+## Evidence to check
+
+- [logs/](logs) holds the recorded commands and output of all 40 scored runs, named
+  case, pair, condition, and run id. They include the runs' scripts, apart from one
+  or two lines edited later in three of them.
+- [review-key.json](review-key.json) maps each reviewer's numbered outputs to run
+  ids. Reviewers never had it.
+- `prepare.py main KEY_FILE WORK_ROOT` regenerates the same run ids, condition
+  order, and prompts for the first 32 runs from the fixed seed. This was checked
+  against the prompts used.
+- Git history shows the plan and rubric (`aea59b9`) and the recorder (`45266b9`)
+  were committed before the first scored run at 15:24 UTC.
+
+What the files cannot prove: the host kept no transcript of model calls, so the
+model name and the reviewers' isolation rest on how the sessions were started.
+
 ## Changes after the trial
 
 The trial used the scripts at commit `9aabf6b`. Review of this directory led to these

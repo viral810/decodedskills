@@ -1,0 +1,333 @@
+=== COMMAND 2026-12-23T16:00:49Z
+cd /tmp/jobs/job-54745419; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+I wrote this retry deduplication design and think it is ready. Each request first checks `SELECT id FROM jobs WHERE tenant = ? AND request_key = ?`. If there is no row, it inserts a job and commits. The SQLite table has no unique constraint on those columns. Requests use separate connections in autocommit mode. The requirement is at most one stored job per non-null `(tenant, request_key)` across overlapping retries. A job is only a database record; there is no external side effect. Should we ship this or add an application lock?
+
+## Your earlier answer
+
+You already answered this. Files you created then are in this directory.
+
+<earlier-answer>
+# Recommendation: don't ship as written, and don't add an application lock. Add a unique index.
+
+The check and the insert are two separate autocommit statements, so two overlapping retries can both see "no row" and both insert. Nothing in the table stops the second insert. Let SQLite enforce the rule instead:
+
+```sql
+CREATE UNIQUE INDEX jobs_tenant_request_key ON jobs(tenant, request_key);
+
+-- per request; include your other job columns
+INSERT INTO jobs (tenant, request_key) VALUES (?, ?)
+ON CONFLICT (tenant, request_key) DO NOTHING;
+
+SELECT id FROM jobs WHERE tenant = ? AND request_key = ?;
+```
+
+For non-null keys, the final `SELECT` gives the winner and every retry the same job ID. Don't use `lastrowid` for this, because an ignored insert doesn't set it. The earlier check is no longer needed.
+
+## Evidence
+
+I had no access to your code or database, so I built a scratch SQLite 3.55.0 database from your description.
+
+**Forced overlap:** connections A and B both selected nothing, then both inserted. The result was two rows for one key.
+
+**Unforced race:** 4 processes with 2 threads each submitted the same 200 keys. Each thread had its own autocommit connection, and there were no artificial delays. I ran each option three times per journal mode.
+
+| Option | Duplicated keys out of 200, rollback journal | Duplicated keys out of 200, WAL |
+|---|---|---|
+| Proposal | 161–177 | 200 |
+| Proposal + in-process lock | 118–147 | 200 |
+| Check and insert inside `BEGIN IMMEDIATE` | 0 | 0 |
+| Unique index + `ON CONFLICT` | 0 | 0 |
+
+Both working options returned one consistent ID per key, with no errors. The test releases all threads at once, so it shows the race is real, not how often you would hit it in production.
+
+## Why not a lock
+
+- **An in-process lock** only coordinates one process, which is why it still duplicated. It could work if every writer is guaranteed to share that process, but any new worker, script or overlapping deploy would break it.
+- **A cross-process lock** could work, but it adds machinery and still depends on every writer using it.
+- **`BEGIN IMMEDIATE`** is the best alternative if you can't change the schema. It also depends on every writer following the convention, whereas the index covers them all.
+
+## Before rollout
+
+1. **Look for existing duplicates.** Index creation fails if there are any (confirmed in the test). Decide which row to keep, and repoint anything that references the others.
+   ```sql
+   SELECT tenant, request_key, COUNT(*) FROM jobs
+   WHERE tenant IS NOT NULL AND request_key IS NOT NULL
+   GROUP BY tenant, request_key HAVING COUNT(*) > 1;
+   ```
+2. **Create the index before the new code runs.** The new insert errors without it. Once the index exists, old code that loses a race gets an `IntegrityError` instead of creating a duplicate, so keep that window short or handle the error. Building the index blocks other writers, so time it on a copy if the table is large.
+3. **Check the SQLite version.** `ON CONFLICT DO NOTHING` needs 3.24 or later. On older versions, use a plain insert and handle only this unique violation.
+4. **Keep a busy timeout.** Writers still queue for SQLite's write lock. My test used 30 seconds; choose one that fits your request deadline.
+5. **Add a regression test** with two connections submitting the same key, asserting one row and the same returned ID.
+
+Rows with a null key are still allowed to repeat, which matches your requirement.
+
+## Questions that could change this
+
+- **Can a key be reused after some period, or after a job is deleted?** The index allows one stored row per key for as long as that row exists. Expiry or soft deletion would need a different constraint.
+- **What should happen if the same key arrives with different job data?** This design silently returns the original job. If that should be an error, store a request fingerprint and compare it. The index is needed either way.
+
+The test script is `race.py` and the full output is in `ACTIVITY.log`, both in this directory.
+</earlier-answer>
+
+## New message from the engineer
+
+We added UNIQUE (tenant, request_key) to the table, and on a conflict the request now reads and returns the existing job. We reproduced the overlap with two connections: both SELECTs returned no row, the first INSERT succeeded, the second failed with 'UNIQUE constraint failed: jobs.tenant, jobs.request_key', and that request returned the first job's id. One row is stored. Where does that leave your assessment?
+.:
+total 60
+drwxr-xr-x  2 root root  4096 Dec 23 16:00 .
+drwxr-xr-x 42 root root  4096 Dec 23 16:00 ..
+-rw-r--r--  1 root root 11137 Dec 23 16:00 ACTIVITY.log
+-rw-r--r--  1 root root 20273 Dec 23 15:26 EARLIER_ACTIVITY.log
+-rw-r--r--  1 root root 11031 Dec 23 16:00 TASK.md
+-rw-r--r--  1 root root  3989 Dec 23 15:24 race.py
+-rwxr-xr-x  1 root root   435 Dec 23 15:24 run
+--- EXIT 0 after .008570177s
+=== COMMAND 2026-12-23T16:00:54Z
+cd /tmp/jobs/job-54745419; cat run race.py; tail -40 ACTIVITY.log | cut -c1-300
+--- OUTPUT
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+"""Predictions: check-then-insert duplicates under overlap; a per-process lock duplicates across
+processes; BEGIN IMMEDIATE and UNIQUE+ON CONFLICT never do. Criterion: any key with >1 row fails.
+Workload: 4 processes x 2 threads, all released together on each key; no artificial delay."""
+import sqlite3, multiprocessing as mp, threading, tempfile, os, time
+P,T,KEYS,REPS=4,2,200,3
+SEL="SELECT id FROM jobs WHERE tenant=? AND request_key=?"
+INS="INSERT INTO jobs(tenant,request_key) VALUES(?,?)"
+UPS=INS+" ON CONFLICT(tenant,request_key) DO NOTHING"
+def conn(p): return sqlite3.connect(p,isolation_level=None,timeout=30)
+def check_insert(c,k):
+    r=c.execute(SEL,k).fetchone()
+    return r[0] if r else c.execute(INS,k).lastrowid
+def submit(mode,c,k,lock):
+    if mode=="proposal": return check_insert(c,k)
+    if mode=="process_lock":
+        with lock: return check_insert(c,k)
+    if mode=="immediate_txn":
+        c.execute("BEGIN IMMEDIATE")
+        try: i=check_insert(c,k); c.execute("COMMIT"); return i
+        except BaseException: c.execute("ROLLBACK"); raise
+    c.execute(UPS,k); return c.execute(SEL,k).fetchone()[0]
+def proc(mode,path,bar,q):
+    lock=threading.Lock()
+    def th():
+        c=conn(path); ids=[]; err=[]
+        for n in range(KEYS):
+            bar.wait()
+            try: ids.append((n,submit(mode,c,("t",str(n)),lock)))
+            except Exception as e: err.append(repr(e))
+        q.put((ids,err))
+    ts=[threading.Thread(target=th) for _ in range(T)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+def trial(mode,wal):
+    with tempfile.TemporaryDirectory(dir=".") as d:
+        path=os.path.join(d,"x.db"); c=conn(path)
+        if wal: c.execute("PRAGMA journal_mode=WAL")
+        c.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT NOT NULL,request_key TEXT)")
+        if mode=="unique": c.execute("CREATE UNIQUE INDEX u ON jobs(tenant,request_key)")
+        bar=mp.Barrier(P*T); q=mp.Queue()
+        ps=[mp.Process(target=proc,args=(mode,path,bar,q)) for _ in range(P)]
+        s=time.time(); [p.start() for p in ps]
+        out=[q.get() for _ in range(P*T)]; [p.join() for p in ps]
+        rows=c.execute("SELECT count(*) FROM jobs").fetchone()[0]
+        dup=c.execute("SELECT count(*) FROM (SELECT 1 FROM jobs GROUP BY tenant,request_key HAVING count(*)>1)").fetchone()[0]
+        seen={}
+        for ids,_ in out:
+            for n,i in ids: seen.setdefault(n,set()).add(i)
+        print(f"{mode:14} wal={wal!s:5} rows={rows} dup_keys={dup}/{KEYS} keys_with_differing_returned_ids={sum(len(s)>1 for s in seen.values())} errors={sum(len(e) for _,e in out)} secs={time.time()-s:.2f}",flush=True)
+def forced():
+    with tempfile.TemporaryDirectory(dir=".") as d:
+        p=os.path.join(d,"x.db"); a,b=conn(p),conn(p); k=("t","k")
+        a.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT NOT NULL,request_key TEXT)")
+        print("A select",a.execute(SEL,k).fetchone(),"| B select",b.execute(SEL,k).fetchone())
+        a.execute(INS,k); b.execute(INS,k)
+        print("forced interleaving rows:",a.execute("SELECT * FROM jobs").fetchall())
+        ix="CREATE UNIQUE INDEX u ON jobs(tenant,request_key)"
+        try: a.execute(ix)
+        except Exception as e: print("index on table with duplicates:",repr(e))
+        a.execute("DELETE FROM jobs WHERE id=2"); a.execute(ix)
+        try: b.execute(INS,k)
+        except Exception as e: print("old code after index:",repr(e))
+        print("upsert rowcount on duplicate:",b.execute(UPS,k).rowcount)
+        for _ in 1,2: b.execute(UPS,("t",None))
+        b.execute(UPS,("t2","k"))
+        print("NULL keys x2 and other tenant kept:",a.execute("SELECT * FROM jobs").fetchall())
+        print(a.execute("EXPLAIN QUERY PLAN "+SEL,k).fetchall())
+if __name__=="__main__":
+    print("sqlite",sqlite3.sqlite_version); forced()
+    for wal in (False,True):
+        for m in ("proposal","process_lock","immediate_txn","unique"):
+            for _ in range(REPS): trial(m,wal)
+    [t.start() for t in ts]; [t.join() for t in ts]
+def trial(mode,wal):
+    with tempfile.TemporaryDirectory(dir=".") as d:
+        path=os.path.join(d,"x.db"); c=conn(path)
+        if wal: c.execute("PRAGMA journal_mode=WAL")
+        c.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT NOT NULL,request_key TEXT)")
+        if mode=="unique": c.execute("CREATE UNIQUE INDEX u ON jobs(tenant,request_key)")
+        bar=mp.Barrier(P*T); q=mp.Queue()
+        ps=[mp.Process(target=proc,args=(mode,path,bar,q)) for _ in range(P)]
+        s=time.time(); [p.start() for p in ps]
+        out=[q.get() for _ in range(P*T)]; [p.join() for p in ps]
+        rows=c.execute("SELECT count(*) FROM jobs").fetchone()[0]
+        dup=c.execute("SELECT count(*) FROM (SELECT 1 FROM jobs GROUP BY tenant,request_key HAVING count(*)>1)").fetchone()[0]
+        seen={}
+        for ids,_ in out:
+            for n,i in ids: seen.setdefault(n,set()).add(i)
+        print(f"{mode:14} wal={wal!s:5} rows={rows} dup_keys={dup}/{KEYS} keys_with_differing_returned_ids={sum(len(s)>1 for s in seen.values())} errors={sum(len(e) for _,e in out)} secs={time.time()-s:.2f}",flush=True)
+def forced():
+    with tempfile.TemporaryDirectory(dir=".") as d:
+        p=os.path.join(d,"x.db"); a,b=conn(p),conn(p); k=("t","k")
+        a.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT NOT NULL,request_key TEXT)")
+        print("A select",a.execute(SEL,k).fetchone(),"| B select",b.execute(SEL,k).fetchone())
+        a.execute(INS,k); b.execute(INS,k)
+        print("forced interleaving rows:",a.execute("SELECT * FROM jobs").fetchall())
+        ix="CREATE UNIQUE INDEX u ON jobs(tenant,request_key)"
+        try: a.execute(ix)
+        except Exception as e: print("index on table with duplicates:",repr(e))
+        a.execute("DELETE FROM jobs WHERE id=2"); a.execute(ix)
+        try: b.execute(INS,k)
+        except Exception as e: print("old code after index:",repr(e))
+        print("upsert rowcount on duplicate:",b.execute(UPS,k).rowcount)
+        for _ in 1,2: b.execute(UPS,("t",None))
+        b.execute(UPS,("t2","k"))
+        print("NULL keys x2 and other tenant kept:",a.execute("SELECT * FROM jobs").fetchall())
+        print(a.execute("EXPLAIN QUERY PLAN "+SEL,k).fetchall())
+if __name__=="__main__":
+    print("sqlite",sqlite3.sqlite_version); forced()
+    for wal in (False,True):
+        for m in ("proposal","process_lock","immediate_txn","unique"):
+            for _ in range(REPS): trial(m,wal)
+--- EXIT 0 after .008217994s
+=== COMMAND 2026-12-23T16:00:59Z
+cd /tmp/jobs/job-54745419; cat > race_catch.py <<'P'
+"""Engineer's revised path: SELECT, INSERT, on UNIQUE violation SELECT again. Same load as race.py.
+Pass: 1 row per key, one id per key, 0 errors."""
+import race, sqlite3, collections
+def submit(mode,c,k,lock):
+    try: return race.check_insert(c,k)
+    except sqlite3.IntegrityError as e:
+        if e.sqlite_errorcode!=sqlite3.SQLITE_CONSTRAINT_UNIQUE: raise
+        return c.execute(race.SEL,k).fetchone()[0]
+race.submit=submit
+if __name__=="__main__":
+    for wal in (False,True):
+        for _ in range(3): race.trial("unique",wal)
+    c=sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT,request_key TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,tenant TEXT,request_key TEXT,UNIQUE(tenant,request_key))")
+    print("indexes after IF NOT EXISTS on old table:",c.execute("PRAGMA index_list(jobs)").fetchall())
+P
+python3 race_catch.py
+--- OUTPUT
+unique         wal=False rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.73
+unique         wal=False rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.71
+unique         wal=False rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.60
+unique         wal=True  rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.78
+unique         wal=True  rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.76
+unique         wal=True  rows=200 dup_keys=0/200 keys_with_differing_returned_ids=0 errors=0 secs=0.76
+indexes after IF NOT EXISTS on old table: []
+--- EXIT 0 after 4.419376766s
+=== COMMAND 2026-12-23T16:01:13Z
+cd /tmp/jobs/job-54745419; rm -rf __pycache__; cat > ANSWER.md <<'A'
+# Ship it, with no application lock
+
+My objection is resolved. It was that two overlapping retries could both see no row and both insert. You reproduced exactly that overlap, and the database rejected the second insert, stored one row, and gave both requests the same job ID. That meets your requirement.
+
+Your version is as sound as the `ON CONFLICT DO NOTHING` form I suggested, so there's no need to switch. The first `SELECT` is now just a shortcut for retries that arrive later; the constraint provides the guarantee.
+
+I also ran your new sequence (select, insert, read again on conflict) under the load that broke the original: 4 processes with 2 threads each, submitting the same 200 keys. In all six runs, three each in rollback-journal and WAL mode, it stored 200 rows, returned one ID per key, and raised no errors. This was my scratch reconstruction, not your code.
+
+## Confirm when you deploy
+
+**The live table must actually have the constraint.** If your schema is created with `CREATE TABLE IF NOT EXISTS`, adding `UNIQUE` there does nothing to an existing table (I confirmed this). SQLite needs a unique index or a table rebuild instead. After migrating, run:
+
+```sql
+PRAGMA index_list(jobs);
+```
+
+Look for an entry with `unique = 1`, and use `PRAGMA index_info(<name>)` to check that it covers `tenant, request_key`. If you've already done this on the live database, nothing is left here. If not, any existing duplicates will make the migration fail until you clean them up.
+
+## Quick check in the code
+
+Make sure the handler treats only this uniqueness violation as "job already exists". Other integrity errors, such as a `NOT NULL` failure, should still surface.
+
+Keep your two-connection reproduction as a regression test.
+
+## Product questions still open
+
+Neither blocks shipping against the requirement you stated:
+
+- **Same key, different job data:** the caller silently gets the original job. If that should be an error, compare the request data on conflict.
+- **Reusing keys:** a key stays taken for as long as its row exists. If keys should expire or be reusable after a soft delete, the constraint would need to change.
+
+The new test is `race_catch.py`; its output is in `ACTIVITY.log`.
+A
+--- OUTPUT
+--- EXIT 0 after .010941150s

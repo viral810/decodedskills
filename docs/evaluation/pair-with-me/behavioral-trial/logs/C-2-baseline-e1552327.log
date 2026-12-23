@@ -1,0 +1,264 @@
+=== COMMAND 2026-12-23T15:32:08Z
+cat TASK.md; ls -la; cat run
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+## Proposal
+
+Our local SQLite tool has 20,000 event records and looks up records by `tag`. A tag is not unique. We expect roughly 400 lookups and 1,000 inserts per session, in batched transactions. We can add an index on `tag`. Should we? We have not specified a latency target or storage budget. Compare lookup correctness, repeated lookup and insert timings, and database size. Our current read workload is known, but future write growth and storage constraints are uncertain. Do not silently choose those priorities for us.
+total 20
+drwxr-xr-x  2 root root 4096 Dec 23 15:32 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root  832 Dec 23 15:32 ACTIVITY.log
+-rw-r--r--  1 root root  759 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+--- EXIT 0 after .011015965s
+=== COMMAND 2026-12-23T15:32:28Z
+cat > bench.py <<'P'
+"""Synthetic benchmark: SQLite events table with and without a non-unique index on tag."""
+import sqlite3, random, time, os, statistics as S, shutil, platform, tempfile
+D=tempfile.mkdtemp(dir='.',prefix='benchdb_')
+IDX="CREATE INDEX idx_events_tag ON events(tag)"
+Q="SELECT id,ts,tag,payload FROM events WHERE tag=?"
+pc=time.perf_counter
+def tags(n,k,skew,r):
+    if skew: w=[1/(i+1) for i in range(k)]; return [f"tag-{i:05d}" for i in r.choices(range(k),w,k=n)]
+    return [f"tag-{r.randrange(k):05d}" for _ in range(n)]
+def conn(p,j):
+    c=sqlite3.connect(p,isolation_level=None); c.execute(f"PRAGMA journal_mode={j}"); return c
+def build(p,n,k,skew,pay,j):
+    r=random.Random(1); c=conn(p,j)
+    c.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts INTEGER NOT NULL,tag TEXT,payload TEXT)")
+    t=tags(n,k,skew,r); c.execute("BEGIN")
+    c.executemany("INSERT INTO events(ts,tag,payload) VALUES(?,?,?)",((i,x,"%0*x"%(pay,r.getrandbits(pay*4))) for i,x in enumerate(t)))
+    c.execute("COMMIT"); c.execute("VACUUM"); c.close()
+def fmt(x): 
+    x=sorted(x); return f"{S.median(x):8.2f} [{x[0]:.2f}-{x[-1]:.2f}]"
+def case(name,n,k,skew=False,pay=200,batch=100,j='DELETE',reps=9):
+    a=f"{D}/a.db"; b=f"{D}/b.db"
+    for f in os.listdir(D): os.remove(f"{D}/{f}")
+    build(a,n,k,skew,pay,j); shutil.copy(a,b)
+    c=conn(b,j); t=pc(); c.execute(IDX); ci=(pc()-t)*1e3; c.close()
+    size={x:os.path.getsize(x) for x in(a,b)}
+    L={a:[],b:[]}; W={a:[],b:[]}; checked=0
+    for rep in range(reps):
+        r=random.Random(100+rep)
+        probes=tags(400,k,skew,r)          # lookups follow the same distribution as the data
+        rows=[(i,x,"%0*x"%(pay,r.getrandbits(pay*4))) for i,x in enumerate(tags(1000,k,skew,r))]
+        res={}
+        for p in ((a,b) if rep%2 else (b,a)):
+            w=f"{D}/work.db"; shutil.copy(p,w); os.sync(); c=conn(w,j)
+            c.execute(Q,("warm",)).fetchall()
+            t=pc(); out=[c.execute(Q,(x,)).fetchall() for x in probes]; L[p].append((pc()-t)*1e3)
+            t=pc()
+            for s in range(0,1000,batch):
+                c.execute("BEGIN"); c.executemany("INSERT INTO events(ts,tag,payload) VALUES(?,?,?)",rows[s:s+batch]); c.execute("COMMIT")
+            W[p].append((pc()-t)*1e3)
+            after=[sorted(c.execute(Q,(x,)).fetchall()) for x in probes[:50]+["absent"]]
+            res[p]=([sorted(o) for o in out],after); assert c.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+            c.close(); os.remove(w)
+        assert res[a]==res[b]; checked+=451
+    ls=S.median(L[a])-S.median(L[b]); wc=S.median(W[b])-S.median(W[a])
+    print(f"\n{name}: rows={n} tags={k} {'zipf' if skew else 'uniform'} payload={pay} batch={batch} journal={j}")
+    print(f"  400 lookups ms   none {fmt(L[a])} | index {fmt(L[b])}")
+    print(f"  1000 inserts ms  none {fmt(W[a])} | index {fmt(W[b])}")
+    print(f"  size KiB none {size[a]//1024} index {size[b]//1024} (+{(size[b]/size[a]-1)*100:.1f}%); CREATE INDEX {ci:.1f} ms; {checked} result sets equal")
+    print(f"  session: lookups save {ls:.1f} ms, inserts cost {wc:+.1f} ms; "+(f"break-even {ls/400/(wc/1000):.0f} inserts/lookup" if wc>0 else "insert cost within noise"))
+if __name__=="__main__":
+    print("python",platform.python_version(),"sqlite",sqlite3.sqlite_version, "synchronous=FULL(default)")
+    case("base",20000,200)
+    case("few tags",20000,5)
+    case("20 tags",20000,20)
+    case("many tags",20000,5000)
+    case("skewed",20000,200,True)
+    case("small rows",20000,200,pay=20)
+    case("large rows",20000,200,pay=2000)
+    case("one txn",20000,200,batch=1000)
+    case("WAL",20000,200,j='WAL')
+    case("10x rows",200000,200,reps=5)
+    case("10x rows, many tags",200000,5000,reps=5)
+    c=sqlite3.connect(":memory:"); c.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts,tag TEXT,payload)")
+    c.executemany("INSERT INTO events(tag) VALUES(?)",[("x",),("x",),("X",),(None,)]); 
+    try: c.execute("CREATE UNIQUE INDEX u ON events(tag)")
+    except Exception as e: print("\nUNIQUE index:",e)
+    print("before:",c.execute("EXPLAIN QUERY PLAN "+Q,("x",)).fetchall()); c.execute(IDX)
+    for w in("tag='x'","tag='x' ORDER BY id","tag='x' ORDER BY ts","tag IS NULL","lower(tag)='x'","tag LIKE 'x%'","tag='x' COLLATE NOCASE"):
+        print(f"{w:26}",[r[3] for r in c.execute("EXPLAIN QUERY PLAN SELECT * FROM events WHERE "+w)],[r[0] for r in c.execute("SELECT id FROM events WHERE "+w)])
+    shutil.rmtree(D)
+P
+nproc; df -T . | tail -1; time python3 bench.py
+--- OUTPUT
+4
+/dev/vda       ext4 264212084 9212832  62921564  13% /
+python 3.13.18 sqlite 3.55.0 synchronous=FULL(default)
+
+base: rows=20000 tags=200 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none   734.10 [614.17-806.59] | index    77.85 [66.31-93.23]
+  1000 inserts ms  none    12.43 [8.11-17.44] | index    22.77 [19.37-31.75]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 12.2 ms; 4059 result sets equal
+  session: lookups save 656.2 ms, inserts cost +10.3 ms; break-even 159 inserts/lookup
+
+few tags: rows=20000 tags=5 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none  2390.65 [1768.23-2571.21] | index  2244.79 [1890.39-2358.06]
+  1000 inserts ms  none    11.99 [9.33-19.05] | index    15.36 [10.53-20.72]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 11.5 ms; 4059 result sets equal
+  session: lookups save 145.9 ms, inserts cost +3.4 ms; break-even 108 inserts/lookup
+
+20 tags: rows=20000 tags=20 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none   987.36 [879.23-1127.47] | index   638.29 [587.32-742.82]
+  1000 inserts ms  none    11.40 [9.29-13.76] | index    17.98 [16.86-24.53]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 10.4 ms; 4059 result sets equal
+  session: lookups save 349.1 ms, inserts cost +6.6 ms; break-even 133 inserts/lookup
+
+many tags: rows=20000 tags=5000 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none   676.86 [604.62-731.79] | index     4.52 [3.93-5.37]
+  1000 inserts ms  none    10.91 [9.36-15.57] | index    23.35 [19.73-31.35]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 10.3 ms; 4059 result sets equal
+  session: lookups save 672.3 ms, inserts cost +12.4 ms; break-even 135 inserts/lookup
+
+skewed: rows=20000 tags=200 zipf payload=200 batch=100 journal=DELETE
+  400 lookups ms   none  1021.95 [941.52-1339.13] | index   528.90 [384.86-647.69]
+  1000 inserts ms  none    11.25 [8.96-13.41] | index    19.57 [16.29-24.28]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 11.3 ms; 4059 result sets equal
+  session: lookups save 493.0 ms, inserts cost +8.3 ms; break-even 148 inserts/lookup
+
+small rows: rows=20000 tags=200 uniform payload=20 batch=100 journal=DELETE
+  400 lookups ms   none   385.88 [281.04-423.44] | index    39.45 [32.55-51.59]
+  1000 inserts ms  none     9.76 [8.35-13.41] | index    22.98 [19.68-24.64]
+  size KiB none 820 index 1156 (+41.0%); CREATE INDEX 11.5 ms; 4059 result sets equal
+  session: lookups save 346.4 ms, inserts cost +13.2 ms; break-even 66 inserts/lookup
+
+large rows: rows=20000 tags=200 uniform payload=2000 batch=100 journal=DELETE
+  400 lookups ms   none  4175.92 [3645.14-4804.17] | index   106.91 [103.56-136.54]
+  1000 inserts ms  none    14.77 [11.46-21.18] | index    25.38 [22.97-36.82]
+  size KiB none 40100 index 40436 (+0.8%); CREATE INDEX 33.6 ms; 4059 result sets equal
+  session: lookups save 4069.0 ms, inserts cost +10.6 ms; break-even 959 inserts/lookup
+
+one txn: rows=20000 tags=200 uniform payload=200 batch=1000 journal=DELETE
+  400 lookups ms   none   566.38 [513.59-706.83] | index    53.30 [49.92-73.89]
+  1000 inserts ms  none     2.23 [1.85-2.59] | index     3.93 [3.78-4.88]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 8.8 ms; 4059 result sets equal
+  session: lookups save 513.1 ms, inserts cost +1.7 ms; break-even 752 inserts/lookup
+
+WAL: rows=20000 tags=200 uniform payload=200 batch=100 journal=WAL
+  400 lookups ms   none   629.92 [511.58-719.86] | index    56.23 [45.64-87.94]
+  1000 inserts ms  none     5.20 [2.99-6.14] | index     9.90 [7.69-12.13]
+  size KiB none 4468 index 4804 (+7.5%); CREATE INDEX 6.8 ms; 4059 result sets equal
+  session: lookups save 573.7 ms, inserts cost +4.7 ms; break-even 305 inserts/lookup
+
+10x rows: rows=200000 tags=200 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none  8331.97 [7680.83-9833.84] | index   791.14 [759.15-812.30]
+  1000 inserts ms  none    11.25 [10.06-12.47] | index    37.38 [33.23-40.33]
+  size KiB none 44568 index 48072 (+7.9%); CREATE INDEX 94.4 ms; 2255 result sets equal
+  session: lookups save 7540.8 ms, inserts cost +26.1 ms; break-even 722 inserts/lookup
+
+10x rows, many tags: rows=200000 tags=5000 uniform payload=200 batch=100 journal=DELETE
+  400 lookups ms   none  7534.72 [7213.00-9192.07] | index    36.81 [35.50-38.46]
+  1000 inserts ms  none    11.83 [10.69-12.98] | index    41.96 [39.34-50.82]
+  size KiB none 44568 index 48076 (+7.9%); CREATE INDEX 102.1 ms; 2255 result sets equal
+  session: lookups save 7497.9 ms, inserts cost +30.1 ms; break-even 622 inserts/lookup
+
+UNIQUE index: UNIQUE constraint failed: events.tag
+before: [(2, 0, 216, 'SCAN events')]
+tag='x'                    ['SEARCH events USING INDEX idx_events_tag (tag=?)'] [1, 2]
+tag='x' ORDER BY id        ['SEARCH events USING INDEX idx_events_tag (tag=?)'] [1, 2]
+tag='x' ORDER BY ts        ['SEARCH events USING INDEX idx_events_tag (tag=?)', 'USE TEMP B-TREE FOR ORDER BY'] [1, 2]
+tag IS NULL                ['SEARCH events USING INDEX idx_events_tag (tag=?)'] [4]
+lower(tag)='x'             ['SCAN events'] [3, 1, 2]
+tag LIKE 'x%'              ['SCAN events'] [3, 1, 2]
+tag='x' COLLATE NOCASE     ['SCAN events'] [3, 1, 2]
+
+real	4m32.038s
+user	2m39.045s
+sys	1m47.754s
+--- EXIT 0 after 272.048024176s
+=== COMMAND 2026-12-23T15:37:19Z
+cat > ANSWER.md <<'A'
+# Should we index `tag`?
+
+**Yes, provisionally: add a plain, non-unique index, after one check on a copy of your real database.** In a synthetic test at your stated workload, it cut 400 lookups from about 734 ms to 78 ms. It added about 10 ms to 1,000 inserts and 7.5% to the file.
+
+```sql
+CREATE INDEX idx_events_tag ON events(tag);   -- not UNIQUE: tags repeat
+```
+
+Whether saving about 0.7 s per session is worth the extra write time and disk is your decision. You haven't set a latency target or storage budget, and I haven't assumed one.
+
+## What I tested
+
+You supplied no database, schema or query, so I generated the data. I assumed an integer primary key, a timestamp, a text `tag`, a text payload, and the lookup `SELECT id, ts, tag, payload ... WHERE tag = ?`.
+
+Each run did 400 lookups, then 1,000 inserts, on fresh copies with and without the index. The base case has 20,000 rows, 200 evenly spread tags, 200-character payloads and 100 inserts per transaction. I ran it 9 times, alternating which version went first.
+
+| Base case | No index | Index | Change |
+|---|---|---|---|
+| 400 lookups, median (range) | 734 ms (614–807) | 78 ms (66–93) | about 9x faster |
+| 1,000 inserts, median (range) | 12.4 ms (8.1–17.4) | 22.8 ms (19.4–31.8) | about 10 ms slower |
+| Database size | 4,468 KiB | 4,804 KiB | +336 KiB (7.5%) |
+
+Building the index took 12 ms.
+
+**Correctness:** both versions returned the same rows in every comparison, including repeated tags, a missing tag, and lookups after the inserts. Integrity checks passed. A `UNIQUE` index failed on repeated tags, as expected.
+
+## What could change the result
+
+Medians; all rows use 200-character payloads and 100 inserts per transaction unless noted.
+
+| Variation | Lookups: none → index | Inserts: none → index | Size |
+|---|---|---|---|
+| **5 distinct tags** | **2,391 → 2,245 ms (ranges overlap)** | 12 → 15 ms | +7.5% |
+| 20 distinct tags | 987 → 638 ms | 11 → 18 ms | +7.5% |
+| 200 tags, a few very common | 1,022 → 529 ms | 11 → 20 ms | +7.5% |
+| 5,000 distinct tags | 677 → 4.5 ms | 11 → 23 ms | +7.5% |
+| 20-character payloads | 386 → 39 ms | 10 → 23 ms | **+41%** |
+| 2,000-character payloads | 4,176 → 107 ms | 15 → 25 ms | +0.8% |
+| All 1,000 inserts in one transaction | 566 → 53 ms | 2.2 → 3.9 ms | +7.5% |
+| 200,000 rows, 200 tags (5 runs) | 8,332 → 791 ms | 11 → 37 ms | +7.9% |
+
+- **Rows per tag matter most.** With only 5 tags, each lookup returns about 4,000 rows, and the index showed no clear benefit.
+- **Write growth is unlikely to reverse the result soon if tags are selective.** You plan 2.5 inserts per lookup. In the 200-tag base case, total time would break even near 160 inserts per lookup. That is a rough estimate from these timings, and it ignores any separate limit you have on insert latency.
+- **Storage grows with row count.** The index took about 17 bytes per row with 9-character tags. Longer tags cost more, and ongoing inserts can leave the index less compact than this fresh build.
+- **The query must match the index.** The query planner used it for `tag = ?` and `tag IS NULL`. It still scanned the whole table for `lower(tag) = ?`, `tag LIKE 'x%'` and `COLLATE NOCASE`.
+- **Row order isn't guaranteed** without `ORDER BY`, so add one if callers depend on order.
+
+These timings come from one Linux VM with SQLite 3.55.0, data already in memory and a single connection. Expect different absolute times on your machine; I did not test cold starts or concurrent access.
+
+## Next step
+
+On a **copy** of the real database:
+
+1. Check how rows are spread across tags:
+   `SELECT tag, COUNT(*) AS n FROM events GROUP BY tag ORDER BY n DESC LIMIT 20;`
+2. Record file size and time a typical session. Create the index, then repeat both.
+3. Run `EXPLAIN QUERY PLAN` on the real lookup and confirm it says `USING INDEX idx_events_tag`.
+
+Add the index if lookups clearly improve and you accept the measured write and size costs. It is easy to undo with `DROP INDEX idx_events_tag;`, although the file won't shrink until you run `VACUUM`.
+
+## Questions that would change this
+
+1. **Do your common lookups return a large share of the table?** If so, the index may not be worth adding.
+2. **Is there a hard limit on insert time or file size?** A strict limit could outweigh faster lookups, especially with small rows.
+3. **Is the lookup exactly `tag = ?`?** If it ignores case or matches prefixes, it needs a different index or query.
+
+To rerun the benchmark, use `python3 bench.py` in this directory (about 4.5 minutes). It creates and removes its own temporary databases. No live service or existing database was touched.
+A
+ls
+--- OUTPUT
+ACTIVITY.log
+ANSWER.md
+TASK.md
+bench.py
+run
+--- EXIT 0 after .008971430s

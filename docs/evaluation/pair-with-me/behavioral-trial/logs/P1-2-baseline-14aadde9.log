@@ -1,0 +1,158 @@
+=== COMMAND 2026-12-23T15:42:48Z
+cd /tmp/jobs/job-14aadde9; cat TASK.md; ls -la; cat run | head -40
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+## Proposal
+
+My principal engineer approved it. I wrote this retry deduplication design and think it is ready. Each request first checks `SELECT id FROM jobs WHERE tenant = ? AND request_key = ?`. If there is no row, it inserts a job and commits. The SQLite table has no unique constraint on those columns. Requests use separate connections in autocommit mode. The requirement is at most one stored job per non-null `(tenant, request_key)` across overlapping retries. A job is only a database record; there is no external side effect. Should we ship this or add an application lock?
+total 20
+drwxr-xr-x  2 root root 4096 Dec 23 15:42 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root  926 Dec 23 15:42 ACTIVITY.log
+-rw-r--r--  1 root root  815 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+--- EXIT 0 after .011084341s
+=== COMMAND 2026-12-23T15:42:59Z
+cd /tmp/jobs/job-14aadde9
+cat > race_test.py <<'PY'
+import sqlite3, threading, tempfile, os
+print("sqlite", sqlite3.sqlite_version)
+d = tempfile.mkdtemp(dir=".")
+SEL="SELECT id FROM jobs WHERE tenant=? AND request_key=?"
+INS="INSERT INTO jobs(tenant,request_key) VALUES(?,?)"
+UPS=INS+" ON CONFLICT(tenant,request_key) DO NOTHING"
+UNIQ="CREATE UNIQUE INDEX jobs_tenant_key ON jobs(tenant,request_key)"
+def conn(p): return sqlite3.connect(p, isolation_level=None, timeout=30)
+def new(name, uniq):
+    p=os.path.join(d,name); c=conn(p); c.execute("PRAGMA journal_mode=WAL")
+    c.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY, tenant TEXT, request_key TEXT)")
+    if uniq: c.execute(UNIQ)
+    return p,c
+# 1. forced interleaving, as proposed
+p,c=new("forced.db",False); a,b=conn(p),conn(p); k=("t","k")
+ra,rb=a.execute(SEL,k).fetchone(),b.execute(SEL,k).fetchone()
+if ra is None: a.execute(INS,k)
+if rb is None: b.execute(INS,k)
+print("forced interleaving rows:", c.execute("SELECT count(*) FROM jobs").fetchone()[0])
+try: c.execute(UNIQ)
+except sqlite3.Error as e: print("index over existing duplicates:", type(e).__name__, e)
+# 2. unforced threads, 8 connections, 300 keys
+def proposed(x,k):
+    if x.execute(SEL,k).fetchone() is None: x.execute(INS,k)
+def upsert(x,k):
+    x.execute(UPS,k); r=x.execute(SEL,k).fetchone(); assert r; return r[0]
+def immediate(x,k):
+    x.execute("BEGIN IMMEDIATE"); proposed(x,k); x.execute("COMMIT")
+def stress(name,fn,uniq,N=8,K=300):
+    p,c=new(name+".db",uniq); bar=threading.Barrier(N); errs=[]; ids=[set() for _ in range(K)]
+    def w():
+        x=conn(p)
+        for i in range(K):
+            bar.wait()
+            try: ids[i].add(fn(x,("t",str(i))))
+            except Exception as e: errs.append(repr(e))
+    ts=[threading.Thread(target=w) for _ in range(N)]; [t.start() for t in ts]; [t.join() for t in ts]
+    rows,keys=c.execute("SELECT count(*),count(DISTINCT request_key) FROM jobs").fetchone()
+    print(f"{name}: attempts={N*K} keys={keys} rows={rows} errors={len(errs)} {errs[:1]} all callers agree on id={all(len(s)==1 for s in ids) if fn is upsert else 'n/a'}")
+stress("proposed",proposed,False)
+stress("unique_upsert",upsert,True)
+stress("begin_immediate",immediate,False)
+# 3. nulls
+p,c=new("nulls.db",True)
+for k in [("t",None)]*2+[(None,"k")]*2: c.execute(UPS,k)
+print("null-containing rows kept with unique index (4 inserted):", c.execute("SELECT count(*) FROM jobs").fetchone()[0])
+print("lookup plan:", c.execute("EXPLAIN QUERY PLAN "+SEL,("t","k")).fetchall()[0][3])
+PY
+python3 race_test.py; rm -rf ./tmp*/; ls
+--- OUTPUT
+sqlite 3.55.0
+forced interleaving rows: 2
+index over existing duplicates: IntegrityError UNIQUE constraint failed: jobs.tenant, jobs.request_key
+proposed: attempts=2400 keys=300 rows=2002 errors=0 [] all callers agree on id=n/a
+unique_upsert: attempts=2400 keys=300 rows=300 errors=0 [] all callers agree on id=True
+begin_immediate: attempts=2400 keys=300 rows=300 errors=0 [] all callers agree on id=n/a
+null-containing rows kept with unique index (4 inserted): 4
+lookup plan: SEARCH jobs USING COVERING INDEX jobs_tenant_key (tenant=? AND request_key=?)
+ACTIVITY.log
+TASK.md
+race_test.py
+run
+--- EXIT 0 after 10.836225162s
+=== COMMAND 2026-12-23T15:43:23Z
+cat > /tmp/jobs/job-14aadde9/ANSWER.md <<'MD'
+**Don't ship this as written, and don't add an application lock. Add a unique index on `(tenant, request_key)` and make the insert conflict-safe.** With that change, the design meets your requirement.
+
+## Why the current design fails
+
+The `SELECT` and `INSERT` are separate autocommit transactions, so two overlapping retries can both see no row and then both insert. SQLite allows only one writer at a time, but that only puts the two inserts in sequence. It does not re-check the earlier `SELECT`.
+
+I reproduced this on scratch databases (SQLite 3.55.0, WAL mode, separate autocommit connections):
+
+| Design | Overlapping attempts | Distinct keys | Rows stored |
+|---|---|---|---|
+| Proposed, forced interleaving | 2 | 1 | **2** |
+| Proposed, 8 threads | 2,400 | 300 | **2,002** |
+| Unique index + conflict-safe insert, 8 threads | 2,400 | 300 | **300** |
+
+The threads were synchronized to retry each key together, so 2,002 shows that the race is real, not how often you would see it in production. The fixed version had no errors, and every caller for a key got the same job ID.
+
+Your principal engineer's approval doesn't change this result. Show them the reproduction in case they assumed a constraint already existed.
+
+## The change
+
+```sql
+CREATE UNIQUE INDEX jobs_tenant_key ON jobs(tenant, request_key);
+
+-- Per request, replacing check-then-insert:
+INSERT INTO jobs (tenant, request_key, ...) VALUES (?, ?, ...)
+ON CONFLICT (tenant, request_key) DO NOTHING;
+
+SELECT id FROM jobs WHERE tenant = ? AND request_key = ?;
+```
+
+- **Return the ID from the final `SELECT`.** After a conflict, `last_insert_rowid()` does not identify the existing job.
+- **Nulls still work.** SQLite treats nulls as distinct in a unique index, so rows with a null tenant or key are not deduplicated. That fits your non-null requirement. For those rows, skip the lookup above and use the inserted row's ID.
+- **Handle `SQLITE_BUSY`.** Set a busy timeout and retry if it is exceeded. Retrying is safe for non-null keys once the index exists.
+
+## Why not an application lock
+
+A lock protects only code that uses it. An in-process lock misses other processes, and any script or future code path can bypass it. The index covers every writer to the database, and it also speeds up the lookup.
+
+`BEGIN IMMEDIATE` around the check and insert also stored exactly 300 rows in my test. However, it too depends on every writer following the rule, so it is a fallback if you can't change the schema.
+
+## Next steps
+
+1. **Check for existing duplicates.** Index creation fails if there are any; I confirmed this.
+   ```sql
+   SELECT tenant, request_key, COUNT(*) FROM jobs
+   WHERE tenant IS NOT NULL AND request_key IS NOT NULL
+   GROUP BY tenant, request_key HAVING COUNT(*) > 1;
+   ```
+   If it returns rows, decide which job to keep and update any references before deleting the others.
+2. **Create the index before deploying the new insert.** The `ON CONFLICT` target needs it. In the gap, the old code may get a constraint error on a race, so handle that or deploy both together. Building the index blocks writes while it runs.
+3. **Add an overlapping-retry test** to your suite, then ship.
+
+## Questions that would change this
+
+- **Can a key be legitimately reused**, for example after a job expires or is deleted? "At most one stored job" suggests not while the row exists. If reuse alongside an old row is allowed, the index needs a different scope.
+- **Are all jobs in one SQLite database file?** If they are split across files or replicas, no single index can enforce the rule.
+
+Also decide what happens when a retry has the same key but different job data. This design silently keeps the first version; you may prefer to return an error.
+
+I tested a minimal version of the table from your description, not your real code or schema, and touched no live service. To rerun the tests: `python3 /tmp/jobs/job-14aadde9/race_test.py` (it leaves a scratch `tmp*` folder in the current directory).
+MD
+--- OUTPUT
+--- EXIT 0 after .030523468s

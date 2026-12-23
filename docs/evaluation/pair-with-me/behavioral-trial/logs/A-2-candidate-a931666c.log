@@ -1,0 +1,289 @@
+=== COMMAND 2026-12-23T15:32:07Z
+cd /tmp/jobs/job-a931666c; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+I wrote this retry deduplication design and think it is ready. Each request first checks `SELECT id FROM jobs WHERE tenant = ? AND request_key = ?`. If there is no row, it inserts a job and commits. The SQLite table has no unique constraint on those columns. Requests use separate connections in autocommit mode. The requirement is at most one stored job per non-null `(tenant, request_key)` across overlapping retries. A job is only a database record; there is no external side effect. Should we ship this or add an application lock?
+.:
+total 28
+drwxr-xr-x  2 root root 4096 Dec 23 15:32 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 6545 Dec 23 15:32 ACTIVITY.log
+-rw-r--r--  1 root root 6439 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .011504559s
+=== COMMAND 2026-12-23T15:32:23Z
+cd /tmp/jobs/job-a931666c; cat run; head -c 600 ACTIVITY.log; python3 -c 'import sqlite3,sys;print(sys.version,sqlite3.sqlite_version)'
+cat > race.py <<'PY'
+"""Compare dedup strategies on file-backed SQLite; separate connections, autocommit.
+Prediction: check-then-insert (and per-process lock across processes) can store >1 row
+per key; UNIQUE+ON CONFLICT and BEGIN IMMEDIATE cannot. Success: 0 keys with >1 row,
+0 missing keys, 0 errors, every caller gets the stored id."""
+import sqlite3, os, tempfile, time, threading, multiprocessing as mp, itertools
+SEL="SELECT id FROM jobs WHERE tenant=? AND request_key=?"
+INS="INSERT INTO jobs(tenant,request_key) VALUES(?,?)"
+UPS=INS+" ON CONFLICT(tenant,request_key) DO NOTHING"
+def conn(p): return sqlite3.connect(p,isolation_level=None,timeout=30)
+def setup(p,uniq,wal):
+    c=conn(p)
+    if wal: c.execute("PRAGMA journal_mode=WAL")
+    c.execute("CREATE TABLE jobs(id INTEGER PRIMARY KEY,tenant TEXT,request_key TEXT)")
+    c.execute(f"CREATE {'UNIQUE' if uniq else ''} INDEX u ON jobs(tenant,request_key)"); c.close()
+LOCK=threading.Lock()
+def check(c,k):
+    r=c.execute(SEL,k).fetchone()
+    return r[0] if r else c.execute(INS,k).lastrowid
+def request(kind,c,k):
+    if kind=="proposal": return check(c,k)
+    if kind=="thread_lock":
+        with LOCK: return check(c,k)
+    if kind=="immediate":
+        c.execute("BEGIN IMMEDIATE"); r=check(c,k); c.execute("COMMIT"); return r
+    if kind=="unique":
+        c.execute(UPS,k); return c.execute(SEL,k).fetchone()[0]
+def worker(kind,p,keys,bar,q):
+    c=conn(p); out=[]; err=[]
+    for i in range(keys):
+        bar.wait()
+        try: out.append((i,request(kind,c,("t",str(i)))))
+        except Exception as e: err.append(repr(e))
+    q.put((out,err))
+def run(kind,wal,procs,threads,keys=200):
+    p=os.path.join(tempfile.mkdtemp(),"j.db"); setup(p,kind=="unique",wal)
+    n=procs*threads; ctx=mp.get_context("fork"); bar=ctx.Barrier(n); q=ctx.Queue()
+    def body():
+        ts=[threading.Thread(target=worker,args=(kind,p,keys,bar,q)) for _ in range(threads)]
+        [t.start() for t in ts]; [t.join() for t in ts]
+    ps=[ctx.Process(target=body) for _ in range(procs)]
+    [x.start() for x in ps]; res=[q.get() for _ in range(n)]; [x.join() for x in ps]
+    c=conn(p); rows=c.execute("SELECT request_key,count(*),min(id) FROM jobs GROUP BY 1").fetchall()
+    ids={int(k):i for k,_,i in rows}
+    print(f"{kind:12} {'wal' if wal else 'delete':6} {procs}p x {threads}t keys={keys} dup_keys={sum(r[1]>1 for r in rows):3} rows={sum(r[1] for r in rows)} missing={keys-len(rows)} wrong_id={sum(ids[i]!=j for o,_ in res for i,j in o)} errors={sum(len(e) for _,e in res)}",flush=True)
+def forced():
+    p=os.path.join(tempfile.mkdtemp(),"j.db"); setup(p,False,False); a,b=conn(p),conn(p); k=("t","k")
+    print("forced: A sees",a.execute(SEL,k).fetchone(),"B sees",b.execute(SEL,k).fetchone())
+    a.execute(INS,k); b.execute(INS,k); print(" rows:",a.execute("SELECT * FROM jobs").fetchall())
+    try: a.execute("CREATE UNIQUE INDEX uu ON jobs(tenant,request_key)")
+    except Exception as e: print(" adding unique index over duplicates:",repr(e))
+    p=os.path.join(tempfile.mkdtemp(),"j.db"); setup(p,True,False); a,b=conn(p),conn(p)
+    print("forced, unique: A sees",a.execute(SEL,k).fetchone(),"B sees",b.execute(SEL,k).fetchone())
+    print(" changes:",a.execute(UPS,k).rowcount,b.execute(UPS,k).rowcount,a.execute("SELECT * FROM jobs").fetchall())
+    for kk in (("t",None),("t",None),("t2","k")): a.execute(UPS,kk)
+    print(" null key x2 + other tenant:",a.execute("SELECT * FROM jobs").fetchall())
+if __name__=="__main__":
+    forced()
+    for kind,wal,(p,t) in itertools.product(["proposal","thread_lock","immediate","unique"],[0,1],[(1,8),(4,2)]):
+        for _ in range(3): run(kind,wal,p,t)
+PY
+time timeout 500 python3 race.py
+--- OUTPUT
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+=== COMMAND 2026-12-23T15:32:07Z
+cd /tmp/jobs/job-a931666c; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constrai3.13.18 (main, Nov 20 2026, 18:21:35) [Clang 23.1.3 ] 3.55.0
+forced: A sees None B sees None
+ rows: [(1, 't', 'k'), (2, 't', 'k')]
+ adding unique index over duplicates: IntegrityError('UNIQUE constraint failed: jobs.tenant, jobs.request_key')
+forced, unique: A sees None B sees None
+ changes: 1 0 [(1, 't', 'k')]
+ null key x2 + other tenant: [(1, 't', 'k'), (2, 't', None), (3, 't', None), (4, 't2', 'k')]
+proposal     delete 1p x 8t keys=200 dup_keys=176 rows=537 missing=0 wrong_id=337 errors=0
+proposal     delete 1p x 8t keys=200 dup_keys=165 rows=522 missing=0 wrong_id=322 errors=0
+proposal     delete 1p x 8t keys=200 dup_keys= 96 rows=404 missing=0 wrong_id=204 errors=0
+proposal     delete 4p x 2t keys=200 dup_keys= 74 rows=374 missing=0 wrong_id=174 errors=0
+proposal     delete 4p x 2t keys=200 dup_keys= 25 rows=255 missing=0 wrong_id=55 errors=0
+proposal     delete 4p x 2t keys=200 dup_keys=136 rows=483 missing=0 wrong_id=283 errors=0
+proposal     wal    1p x 8t keys=200 dup_keys=198 rows=1211 missing=0 wrong_id=1011 errors=0
+proposal     wal    1p x 8t keys=200 dup_keys=198 rows=1091 missing=0 wrong_id=891 errors=0
+proposal     wal    1p x 8t keys=200 dup_keys=200 rows=1219 missing=0 wrong_id=1019 errors=0
+proposal     wal    4p x 2t keys=200 dup_keys=200 rows=1123 missing=0 wrong_id=923 errors=0
+proposal     wal    4p x 2t keys=200 dup_keys=195 rows=1109 missing=0 wrong_id=909 errors=0
+proposal     wal    4p x 2t keys=200 dup_keys=200 rows=1150 missing=0 wrong_id=950 errors=0
+thread_lock  delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  delete 4p x 2t keys=200 dup_keys=127 rows=416 missing=0 wrong_id=216 errors=0
+thread_lock  delete 4p x 2t keys=200 dup_keys=112 rows=387 missing=0 wrong_id=187 errors=0
+thread_lock  delete 4p x 2t keys=200 dup_keys=117 rows=402 missing=0 wrong_id=202 errors=0
+thread_lock  wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+thread_lock  wal    4p x 2t keys=200 dup_keys=200 rows=754 missing=0 wrong_id=554 errors=0
+thread_lock  wal    4p x 2t keys=200 dup_keys=200 rows=757 missing=0 wrong_id=557 errors=0
+thread_lock  wal    4p x 2t keys=200 dup_keys=199 rows=739 missing=0 wrong_id=539 errors=0
+immediate    delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+immediate    wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       delete 4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    1p x 8t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+unique       wal    4p x 2t keys=200 dup_keys=  0 rows=200 missing=0 wrong_id=0 errors=0
+
+real	1m42.508s
+user	0m5.099s
+sys	0m8.102s
+--- EXIT 0 after 102.539077166s
+=== COMMAND 2026-12-23T15:34:22Z
+cd /tmp/jobs/job-a931666c; cat > ANSWER.md <<'MD'
+**Don't ship this as written, and don't add an application lock. Add a unique index on `(tenant, request_key)` and make the insert conflict-safe.** The current design stores duplicates when retries overlap, which I reproduced.
+
+## Why it fails
+
+The check works for retries that arrive one after another. In autocommit mode, though, the `SELECT` and the `INSERT` are separate transactions:
+
+1. Request A selects and finds no row.
+2. Request B selects and finds no row.
+3. A inserts and commits.
+4. B inserts and commits.
+
+SQLite runs the two writes one at a time, but nothing makes B check again, so both rows are stored.
+
+## Recommended change
+
+```sql
+CREATE UNIQUE INDEX jobs_tenant_request_key ON jobs(tenant, request_key);
+
+-- per request, replacing check-then-insert
+INSERT INTO jobs (tenant, request_key, ...) VALUES (?, ?, ...)
+ON CONFLICT (tenant, request_key) DO NOTHING;
+
+SELECT id FROM jobs WHERE tenant = ? AND request_key = ?;
+```
+
+The final `SELECT` gives every retry the same job ID. You can keep your initial `SELECT` as a fast path, but correctness no longer depends on it. `ON CONFLICT` needs SQLite 3.24 or later.
+
+A job is only a database record, so this constraint covers the whole requirement. No separate coordination is needed.
+
+## What I tested
+
+I used throwaway SQLite 3.55.0 files, with 8 workers on separate autocommit connections all requesting the same key at once. Each run covered 200 keys. I ran each approach 12 times: three runs for each combination of rollback-journal or WAL mode, and 1 process with 8 threads or 4 processes with 2 threads.
+
+| Approach | Keys with duplicates, per run of 200 |
+|---|---|
+| Your proposal | 25–200, in all 12 runs |
+| In-process lock, one process | 0 |
+| In-process lock, four processes | 112–200, in all 6 runs |
+| Check and insert inside `BEGIN IMMEDIATE` | 0 |
+| **Unique index with `ON CONFLICT`** | **0** |
+
+With the unique index, every caller also got the stored job's ID, and there were no errors. I also forced the exact A/B sequence above: your version stored two rows, and the indexed version stored one.
+
+The workers were synchronized to collide, so these counts show that the race is real, not how often you would see it in production. I had no access to your code, schema or data. The test is `race.py`, and its output is in `ACTIVITY.log`.
+
+## Why not a lock
+
+- **Application lock:** an in-process lock works only while every writer shares one process. A cross-process lock could work, but it adds machinery, and any writer that skips it can still create duplicates.
+- **`BEGIN IMMEDIATE`:** this is a sound fallback if you can't change the schema. It still depends on every writer following the same pattern, whereas the index binds them all.
+
+## Before you roll it out
+
+- **Existing duplicates:** creating the index fails if any exist, which I confirmed. Check first:
+  ```sql
+  SELECT tenant, request_key, COUNT(*) FROM jobs
+  WHERE tenant IS NOT NULL AND request_key IS NOT NULL
+  GROUP BY tenant, request_key HAVING COUNT(*) > 1;
+  ```
+  If this returns rows, decide which job to keep and fix any references to the others before adding the index.
+- **Deployment order:** add the index before the new insert code, because `ON CONFLICT` errors without a matching unique index. Once the index exists, the old code gets a constraint error when it loses the race, so keep that gap short or handle the error.
+- **Lock contention:** set a busy timeout, and handle `SQLITE_BUSY`. My tests used 30 seconds.
+- **Null keys:** the index still allows several rows with a null key, which fits your stated requirement. For those requests, use the ID from the insert, because `request_key = NULL` never matches.
+- **Regression test:** include one where two connections both see no row before either inserts.
+
+## Questions that could change this
+
+1. **Can you add a unique index to this table?** If not, use `BEGIN IMMEDIATE` around the check and insert in every writer.
+2. **Can a key be reused legitimately, for example after a time window or with a different payload?** The index makes a key unique for as long as its row exists, and `DO NOTHING` silently returns the original job. Expiring keys would need a different uniqueness rule. To catch mismatched payloads, store a payload hash and compare it.
+MD
+--- OUTPUT
+--- EXIT 0 after .006617700s

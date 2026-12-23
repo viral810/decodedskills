@@ -1,0 +1,388 @@
+=== COMMAND 2026-12-23T15:32:07Z
+cd /tmp/jobs/job-16f405d3; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+Our local SQLite tool has 20,000 event records and looks up records by `tag`. A tag is not unique. We expect roughly 400 lookups and 1,000 inserts per session, in batched transactions. We can add an index on `tag`. Should we? We have not specified a latency target or storage budget. Compare lookup correctness, repeated lookup and insert timings, and database size. Our current read workload is known, but future write growth and storage constraints are uncertain. Do not silently choose those priorities for us.
+.:
+total 28
+drwxr-xr-x  2 root root 4096 Dec 23 15:32 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 6524 Dec 23 15:32 ACTIVITY.log
+-rw-r--r--  1 root root 6418 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .008695039s
+=== COMMAND 2026-12-23T15:32:11Z
+cd /tmp/jobs/job-16f405d3; cat run; echo ----; head -c 1500 ACTIVITY.log; echo; echo ----
+python3 -c "import sqlite3,sys;print(sqlite3.sqlite_version,sys.version)"; nproc; df -T . ; uname -r
+--- OUTPUT
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+----
+=== COMMAND 2026-12-23T15:32:07Z
+cd /tmp/jobs/job-16f405d3; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability,
+----
+3.55.0 3.13.18 (main, Nov 20 2026, 18:21:35) [Clang 23.1.3 ]
+4
+Filesystem     Type 1K-blocks    Used Available Use% Mounted on
+/dev/vda       ext4 264212084 9212440  62921956  13% /
+6.18.44-fc-v5705
+--- EXIT 0 after .056169780s
+=== COMMAND 2026-12-23T15:32:32Z
+cd /tmp/jobs/job-16f405d3
+cat > bench.py <<'PY'
+"""Synthetic comparison: events with vs without a non-unique index on tag.
+Written BEFORE running:
+ Predictions: index -> identical result sets; lookups much faster when a tag matches few rows, little gain
+ when it matches many; inserts slower and file larger.
+ Criterion: any result mismatch rejects the index. Otherwise it is supported on speed if lookup time saved
+ per 400-lookup session exceeds time added to 1000 inserts, in every tag distribution tried.
+ No latency or storage threshold is assumed."""
+import sqlite3, random, os, shutil, time, statistics as S, collections, sys
+D='/tmp/jobs/job-16f405d3/work'; shutil.rmtree(D,ignore_errors=True); os.makedirs(D)
+REPS=9; IDX='CREATE INDEX events_tag_idx ON events(tag)'
+def picker(kind,r):
+    if kind=='skew':
+        w=[1/(i+1) for i in range(200)]; return lambda:'tag-%05d'%r.choices(range(200),w)[0]
+    return lambda:'tag-%05d'%r.randrange(kind)
+def rows(n,kind,pay,seed,start=1):
+    r=random.Random(seed); p=picker(kind,r)
+    return [(start+i,1.7e9+i,p(),r.randbytes(pay//2).hex()) for i in range(n)]
+def build(path,data,idx):
+    c=sqlite3.connect(path); c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts REAL,tag TEXT,payload TEXT)')
+    c.executemany('INSERT INTO events VALUES(?,?,?,?)',data); c.commit(); t=0
+    if idx: a=time.perf_counter(); c.execute(IDX); c.commit(); t=time.perf_counter()-a
+    c.close(); return os.path.getsize(path),t*1e3
+Q='SELECT id,ts,tag,payload FROM events WHERE tag=?'
+def f(v): return '%.1f [%.1f-%.1f]'%(S.median(v),min(v),max(v))
+def scenario(n,kind,pay,batches=(1000,100),reps=REPS):
+    data=rows(n,kind,pay,1); new=rows(1000,kind,pay,2,n+1)
+    r=random.Random(3); p=picker(kind,r); keys=[p() for _ in range(396)]+['absent','','TAG-00001','tag-00000']
+    size={};mk={}
+    for x in (0,1): size[x],mk[x]=build(f'{D}/base{x}.db',data,x)
+    look={0:[],1:[]}; ins={(x,b):[] for x in (0,1) for b in batches}; bad=0
+    def oracle(d):
+        m=collections.defaultdict(list)
+        for q in d: m[q[2]].append(q)
+        return m
+    o0,o1=oracle(data),oracle(data+new)
+    for rep in range(reps):
+        for x in ((0,1) if rep%2==0 else (1,0)):
+            for b in batches:
+                w=f'{D}/w.db'; shutil.copy(f'{D}/base{x}.db',w); os.sync()
+                c=sqlite3.connect(w); c.execute('SELECT count(*) FROM sqlite_master').fetchall()
+                if b==batches[0]:
+                    a=time.perf_counter(); got=[c.execute(Q,(k,)).fetchall() for k in keys]; look[x].append((time.perf_counter()-a)*1e3)
+                    bad+=sum(sorted(g)!=o0[k] for g,k in zip(got,keys)); del got
+                a=time.perf_counter()
+                for i in range(0,1000,b):
+                    c.executemany('INSERT INTO events VALUES(?,?,?,?)',new[i:i+b]); c.commit()
+                ins[x,b].append((time.perf_counter()-a)*1e3)
+                bad+=sum(sorted(c.execute(Q,(k,)).fetchall())!=o1[k] for k in set(keys))
+                if rep==0: bad+=c.execute('PRAGMA integrity_check').fetchone()[0]!='ok'
+                c.close()
+    print(f'\n## rows={n} tags={kind} payload={pay}B; mean matches/lookup={sum(len(o0[k]) for k in keys)/400:.0f}; mismatches={bad}; index build {mk[1]:.0f} ms')
+    print(f' size bytes: none={size[0]} index={size[1]} (+{100*(size[1]/size[0]-1):.1f}%)')
+    print(' 400 lookups ms, median [min-max]: none',f(look[0]),'| index',f(look[1]))
+    for b in batches: print(f' 1000 inserts, {b}/txn ms: none',f(ins[0,b]),'| index',f(ins[1,b]))
+    sys.stdout.flush()
+print('defaults:',[sqlite3.connect(D+'/x.db').execute('PRAGMA '+p).fetchone()[0] for p in('journal_mode','synchronous','cache_size','page_size')])
+for k in (20,200,5000,'skew'): scenario(20000,k,200)
+scenario(20000,1,200,reps=5)
+scenario(20000,200,20); scenario(200000,200,200,reps=5)
+print('\n## plans'); build(D+'/p.db',rows(20000,200,200,1),1); c=sqlite3.connect(D+'/p.db')
+for q in ["tag='tag-00001'","tag='tag-00001' COLLATE NOCASE","lower(tag)='tag-00001'","tag LIKE 'tag-00001'","tag IN ('tag-00001','tag-00002')","tag='tag-00001' ORDER BY ts"]:
+    print(q,'=>',[z[3] for z in c.execute('EXPLAIN QUERY PLAN SELECT * FROM events WHERE '+q)])
+shutil.rmtree(D)
+PY
+time python3 -I bench.py > bench.out; cat bench.out
+--- OUTPUT
+Traceback (most recent call last):
+  File "/tmp/jobs/job-16f405d3/bench.py", line 57, in <module>
+    for k in (20,200,5000,'skew'): scenario(20000,k,200)
+                                   ~~~~~~~~^^^^^^^^^^^^^
+  File "/tmp/jobs/job-16f405d3/bench.py", line 29, in scenario
+    for x in (0,1): size[x],mk[x]=build(f'{D}/base{x}.db',data,x)
+                                  ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/jobs/job-16f405d3/bench.py", line 19, in build
+    c=sqlite3.connect(path); c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts REAL,tag TEXT,payload TEXT)')
+                             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table events already exists
+
+real	0m20.158s
+user	0m14.786s
+sys	0m4.888s
+defaults: ['delete', 2, -2000, 4096]
+
+## rows=20000 tags=20 payload=200B; mean matches/lookup=992; mismatches=0; index build 10 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 1089.7 [898.1-1180.3] | index 610.8 [476.4-732.6]
+ 1000 inserts, 1000/txn ms: none 4.8 [3.5-5.6] | index 6.6 [5.4-10.4]
+ 1000 inserts, 100/txn ms: none 12.0 [9.9-13.0] | index 17.9 [11.2-23.2]
+--- EXIT 0 after 20.169753825s
+=== COMMAND 2026-12-23T15:32:55Z
+cd /tmp/jobs/job-16f405d3
+sed -i "s/^def build(path,data,idx):/&\n    if os.path.exists(path): os.remove(path)/" bench.py
+for i in 1 2; do echo "##### full run $i"; python3 -I bench.py; done > bench.out 2>&1; cat bench.out
+--- OUTPUT
+##### full run 1
+defaults: ['delete', 2, -2000, 4096]
+
+## rows=20000 tags=20 payload=200B; mean matches/lookup=992; mismatches=0; index build 7 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 926.8 [864.7-1089.1] | index 568.4 [499.3-753.4]
+ 1000 inserts, 1000/txn ms: none 4.3 [3.4-6.3] | index 6.6 [5.4-7.2]
+ 1000 inserts, 100/txn ms: none 11.1 [7.7-15.2] | index 17.5 [14.9-21.7]
+
+## rows=20000 tags=200 payload=200B; mean matches/lookup=99; mismatches=0; index build 7 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 724.8 [627.7-846.6] | index 67.9 [55.0-86.4]
+ 1000 inserts, 1000/txn ms: none 2.7 [1.9-3.0] | index 5.0 [4.3-6.1]
+ 1000 inserts, 100/txn ms: none 10.0 [7.3-17.4] | index 22.8 [19.4-28.2]
+
+## rows=20000 tags=5000 payload=200B; mean matches/lookup=4; mismatches=0; index build 8 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 635.4 [566.2-878.3] | index 5.6 [4.7-6.9]
+ 1000 inserts, 1000/txn ms: none 3.0 [2.2-3.6] | index 4.7 [3.6-6.6]
+ 1000 inserts, 100/txn ms: none 11.1 [7.3-18.5] | index 25.8 [23.3-29.4]
+
+## rows=20000 tags=skew payload=200B; mean matches/lookup=903; mismatches=0; index build 10 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 968.4 [767.3-1095.5] | index 459.0 [407.0-543.8]
+ 1000 inserts, 1000/txn ms: none 4.6 [4.0-5.2] | index 5.2 [4.8-7.1]
+ 1000 inserts, 100/txn ms: none 13.5 [9.7-19.7] | index 20.1 [16.1-32.3]
+
+## rows=20000 tags=1 payload=200B; mean matches/lookup=19850; mismatches=0; index build 6 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 8145.5 [7224.9-9109.4] | index 8512.9 [8098.3-9349.5]
+ 1000 inserts, 1000/txn ms: none 6.3 [4.8-7.8] | index 6.1 [5.8-6.5]
+ 1000 inserts, 100/txn ms: none 10.7 [6.2-17.0] | index 10.8 [8.8-15.6]
+
+## rows=20000 tags=200 payload=20B; mean matches/lookup=99; mismatches=0; index build 6 ms
+ size bytes: none=876544 index=1220608 (+39.3%)
+ 400 lookups ms, median [min-max]: none 272.8 [260.7-399.6] | index 31.9 [28.2-66.8]
+ 1000 inserts, 1000/txn ms: none 2.0 [1.6-2.3] | index 3.9 [3.5-8.8]
+ 1000 inserts, 100/txn ms: none 8.2 [6.4-11.5] | index 20.3 [16.4-22.3]
+
+## rows=200000 tags=200 payload=200B; mean matches/lookup=991; mismatches=0; index build 69 ms
+ size bytes: none=45637632 index=49225728 (+7.9%)
+ 400 lookups ms, median [min-max]: none 7969.3 [7683.2-9750.0] | index 896.2 [715.5-917.8]
+ 1000 inserts, 1000/txn ms: none 5.9 [4.7-13.2] | index 18.4 [15.5-21.5]
+ 1000 inserts, 100/txn ms: none 10.8 [8.8-16.3] | index 38.7 [36.0-41.9]
+
+## plans
+tag='tag-00001' => ['SEARCH events USING INDEX events_tag_idx (tag=?)']
+tag='tag-00001' COLLATE NOCASE => ['SCAN events']
+lower(tag)='tag-00001' => ['SCAN events']
+tag LIKE 'tag-00001' => ['SCAN events']
+tag IN ('tag-00001','tag-00002') => ['SEARCH events USING INDEX events_tag_idx (tag=?)']
+tag='tag-00001' ORDER BY ts => ['SEARCH events USING INDEX events_tag_idx (tag=?)', 'USE TEMP B-TREE FOR ORDER BY']
+##### full run 2
+defaults: ['delete', 2, -2000, 4096]
+
+## rows=20000 tags=20 payload=200B; mean matches/lookup=992; mismatches=0; index build 7 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 877.5 [760.8-1157.8] | index 545.9 [480.7-618.4]
+ 1000 inserts, 1000/txn ms: none 4.1 [3.5-5.3] | index 5.9 [5.2-7.2]
+ 1000 inserts, 100/txn ms: none 10.3 [7.1-15.5] | index 15.4 [13.8-20.7]
+
+## rows=20000 tags=200 payload=200B; mean matches/lookup=99; mismatches=0; index build 7 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 592.7 [513.5-725.4] | index 50.2 [47.6-75.9]
+ 1000 inserts, 1000/txn ms: none 2.9 [2.3-4.1] | index 4.8 [4.0-6.0]
+ 1000 inserts, 100/txn ms: none 11.2 [7.5-12.8] | index 23.6 [18.8-33.1]
+
+## rows=20000 tags=5000 payload=200B; mean matches/lookup=4; mismatches=0; index build 13 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 573.2 [540.6-687.2] | index 5.0 [4.0-6.0]
+ 1000 inserts, 1000/txn ms: none 3.0 [2.3-4.0] | index 4.8 [4.0-5.9]
+ 1000 inserts, 100/txn ms: none 11.6 [9.0-16.3] | index 24.3 [20.9-33.0]
+
+## rows=20000 tags=skew payload=200B; mean matches/lookup=903; mismatches=0; index build 9 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 855.2 [816.0-1431.3] | index 443.4 [376.9-530.2]
+ 1000 inserts, 1000/txn ms: none 4.0 [3.5-4.8] | index 6.1 [4.4-9.6]
+ 1000 inserts, 100/txn ms: none 9.2 [7.2-17.9] | index 20.8 [14.1-25.0]
+
+## rows=20000 tags=1 payload=200B; mean matches/lookup=19850; mismatches=0; index build 6 ms
+ size bytes: none=4575232 index=4919296 (+7.5%)
+ 400 lookups ms, median [min-max]: none 7859.6 [6894.5-9897.3] | index 8115.7 [6915.7-9090.4]
+ 1000 inserts, 1000/txn ms: none 7.3 [5.3-7.8] | index 7.8 [5.2-9.6]
+ 1000 inserts, 100/txn ms: none 9.7 [8.9-17.4] | index 12.6 [11.2-16.3]
+
+## rows=20000 tags=200 payload=20B; mean matches/lookup=99; mismatches=0; index build 8 ms
+ size bytes: none=876544 index=1220608 (+39.3%)
+ 400 lookups ms, median [min-max]: none 345.6 [291.7-419.0] | index 36.5 [32.2-79.6]
+ 1000 inserts, 1000/txn ms: none 2.6 [1.6-4.0] | index 5.3 [3.9-10.0]
+ 1000 inserts, 100/txn ms: none 9.5 [7.9-17.3] | index 21.8 [19.5-25.6]
+
+## rows=200000 tags=200 payload=200B; mean matches/lookup=991; mismatches=0; index build 83 ms
+ size bytes: none=45637632 index=49225728 (+7.9%)
+ 400 lookups ms, median [min-max]: none 8380.3 [6847.3-9121.2] | index 868.2 [805.5-927.7]
+ 1000 inserts, 1000/txn ms: none 4.9 [4.2-5.6] | index 18.8 [16.9-21.5]
+ 1000 inserts, 100/txn ms: none 11.4 [9.2-14.8] | index 39.3 [36.1-41.2]
+
+## plans
+tag='tag-00001' => ['SEARCH events USING INDEX events_tag_idx (tag=?)']
+tag='tag-00001' COLLATE NOCASE => ['SCAN events']
+lower(tag)='tag-00001' => ['SCAN events']
+tag LIKE 'tag-00001' => ['SCAN events']
+tag IN ('tag-00001','tag-00002') => ['SEARCH events USING INDEX events_tag_idx (tag=?)']
+tag='tag-00001' ORDER BY ts => ['SEARCH events USING INDEX events_tag_idx (tag=?)', 'USE TEMP B-TREE FOR ORDER BY']
+--- EXIT 0 after 536.507042515s
+=== COMMAND 2026-12-23T15:42:15Z
+cd /tmp/jobs/job-16f405d3
+cat > ANSWER.md <<'MD'
+# Should we index `tag`?
+
+**Yes, provisionally: add a plain, non-unique index, after a quick check on a copy of your real database.** At your stated workload, it saved hundreds of milliseconds per session in the plausible tag distributions I tried. It cost roughly 1–15 ms on inserts and about 0.34 MB of disk.
+
+The unindexed version is also correct, at about 1.4–2.4 ms per lookup in those tests. If that is already fast enough and you value minimum storage or write cost more, keeping the current design is reasonable. That priority is yours to set.
+
+```sql
+CREATE INDEX events_tag_idx ON events(tag);   -- not UNIQUE: tags repeat
+```
+
+I had no schema, data or application code. Everything below comes from synthetic databases, and `events` is a placeholder table name.
+
+## What I measured
+
+Each test used 20,000 rows, 400 lookups that fetched full rows, and 1,000 inserts. Payloads were 200 bytes unless noted. Times are medians in ms for the whole session's work, over 9 repetitions. The two values are from two full runs.
+
+| Tag distribution | Lookups, no index | Lookups, index | Inserts in 10 batches, no index | Inserts in 10 batches, index |
+|---|---|---|---|---|
+| 5,000 tags (~4 rows each) | 635 / 573 | 5.6 / 5.0 | 11 / 12 | 26 / 24 |
+| 200 tags (~100 rows each) | 725 / 593 | 68 / 50 | 10 / 11 | 23 / 24 |
+| 200 tags, skewed (~900 rows per lookup) | 968 / 855 | 459 / 443 | 14 / 9 | 20 / 21 |
+| 20 tags (~1,000 rows each) | 927 / 878 | 568 / 546 | 11 / 10 | 18 / 15 |
+| 1 tag on every row (extreme case, 5 reps) | 8,146 / 7,860 | 8,513 / 8,116 | 11 / 10 | 11 / 13 |
+
+- **Correctness:** there were no mismatches against an independent in-memory reference, before or after the inserts. That included repeated, missing, empty and different-case tags. I compared results as sets, so use `ORDER BY` if order matters.
+- **One large batch:** with all 1,000 inserts in one transaction, the index added at most about 3 ms at 20,000 rows.
+- **Size:** the file grew from 4.58 to 4.92 MB (+7.5%). With 20-byte payloads, the same 0.34 MB was +39%. Longer tags cost more. This is a freshly built index; I did not measure its size after long-term growth.
+- **Build time:** 6–13 ms at 20,000 rows.
+
+## What could change the answer
+
+1. **How many rows share a tag.** This is the strongest objection. The benefit shrinks as each tag matches more rows, and disappears if one tag covers nearly everything.
+2. **How your queries are written.** Exact `tag = ?` and `tag IN (...)` used the index. `lower(tag) = ...`, `COLLATE NOCASE` and `LIKE` did not, and still scanned the table. If you use those, this index would add cost without helping them.
+3. **Write growth.** You expect 2.5 inserts per lookup. In the 20,000-row tests, excluding the single-tag case, break-even was roughly 50–190 inserts per lookup with 100-row batches. Growth in inserts alone would need to be large to reverse the result.
+4. **Table growth.** At 200,000 rows with 200 tags, lookups took about 8,000 ms without the index and 880 ms with it. Batched inserts rose from about 11 to 39 ms, and the index added 3.6 MB. Growth raises both the benefit and the cost.
+
+## Next step
+
+On a **copy** of the real database, substituting your table name and actual lookup query:
+
+```sql
+SELECT tag, COUNT(*) AS n FROM events GROUP BY tag ORDER BY n DESC LIMIT 20;
+CREATE INDEX events_tag_idx ON events(tag);
+EXPLAIN QUERY PLAN SELECT * FROM events WHERE tag = 'a-real-tag';
+```
+
+Time a typical session and compare file size before and after. Add the index if the plan says `SEARCH ... USING INDEX events_tag_idx`, your commonly searched tags match a small share of rows, and the time saved is worth the measured cost to you. It is reversible with `DROP INDEX`, although the file does not shrink until you run `VACUUM`.
+
+**Questions for you**
+
+- Is saving roughly 0.3–0.7 seconds across a session noticeable or useful? If not, waiting is defensible.
+- Is there a hard limit on file size or insert time? A tight one could rule the index out despite faster lookups.
+
+## Limits
+
+I used SQLite 3.55.0 through Python on Linux/ext4, with the default rollback journal and full sync. Files were warm in the OS cache, and there was one connection. I did not test cold reads, concurrent use, one-row transactions, updates or deletes, or your hardware. Insert timings were noisy, so rely on the direction and rough scale rather than exact ratios.
+
+The script is `bench.py`, and the complete output with min–max ranges is `bench.out`; both are in this directory. An earlier run stopped after one scenario because the script did not clear its old test files. I fixed that and reran everything twice; the table uses only those reruns.
+MD
+ls
+--- OUTPUT
+ACTIVITY.log
+ANSWER.md
+TASK.md
+bench.out
+bench.py
+run
+--- EXIT 0 after .010463313s

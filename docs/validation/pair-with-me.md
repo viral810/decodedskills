@@ -87,7 +87,7 @@ Renamed from `engineering-partner` to `pair-with-me` on November 26, 2026. Updat
 - Skill revision `dd2928cf922b10ab9e7e72122ceaa1d8a14043a3`. The skill body was given inline. The recorded activity shows every skill run printed it in full.
 - Ten fresh reviewer sessions scored shuffled, relabelled outputs: two per main case and one per probe. They were not told what differed. All were the same model family as the runs; no human reviewed blind.
 
-The [plan and rubric](../evaluation/pair-with-me/behavioral-trial/README.md) were committed before the scored runs. [Results](../evaluation/pair-with-me/behavioral-trial/results.json) hold every answer, score, reviewer reason, and effort figure. Recompute the tables with `python3 docs/evaluation/pair-with-me/behavioral-trial/analyze.py`.
+The [plan and rubric](../evaluation/pair-with-me/behavioral-trial/README.md) were committed before the scored runs. [Results](../evaluation/pair-with-me/behavioral-trial/results.json) hold every answer, score, reviewer reason, and effort figure. The [command logs](../evaluation/pair-with-me/behavioral-trial/logs) of all 40 scored runs are saved beside them. Recompute the tables with `python3 docs/evaluation/pair-with-me/behavioral-trial/analyze.py`.
 
 ### Quality
 
@@ -126,14 +126,14 @@ Means over the 12 main pairs:
 | Elapsed seconds | 183 | 204 | 10 of 12 |
 | Answer length in words | 639 | 674 | 6 of 12 |
 
-The token difference (p = 0.02) includes the skill's own text, 782 words. In case A the skill runs took about twice as long (119 against 54 seconds). Runs shared four cores, so elapsed time is noisy; one baseline run took 1,054 seconds.
+The token difference (p = 0.02) includes the skill's own text, 782 words. In case A the skill runs took about twice as long (119 against 54 seconds). Runs shared four cores and memory, so elapsed time is noisy; one baseline run took 1,054 seconds.
 
 ### Limits
 
 - **Ceiling.** 17 of the 24 main runs got full marks from both reviewers. These cases are too easy for this model to separate the conditions, so a real benefit on harder work would not show here.
 - **Small and synthetic.** Three author-written cases, four pairs each, one model, one host. The p-values are descriptive.
 - **Weak ranking signal.** The two reviewers gave the same total for 19 of 24 main runs, but their ranks correlated only 0.35, 0.31, and 0.62 for A, B, and C. One case B answer was ranked 8th by one reviewer and 1st by the other.
-- **One questionable deduction.** A reviewer took a point from a case A skill run for reporting an out-of-memory kill that its log did not show. The container's kernel log does show such a kill during the trial. The score stands as given; restoring the point would change the overall difference from -0.21 to -0.17.
+- **One questionable deduction.** A reviewer took a point from a case A skill run for reporting an out-of-memory kill that its log did not show. The kill was real: a case C skill run going at the same time [logged its own process being killed](../evaluation/pair-with-me/behavioral-trial/logs/C-4-candidate-7f7784a1.log) for using too much memory. The score stands as given; restoring the point would change the overall difference from -0.21 to -0.17.
 - **Imperfect isolation.** One case C skill run listed `*.db` files across the machine and saw the name of a pilot database. Its log shows no attempt to open it. One case C baseline run reported two commands made outside the recorder.
 - **Reviewer blinding.** The skill's name and text were removed from the packs, but style could still hint at the condition.
 

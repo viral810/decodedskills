@@ -1,0 +1,187 @@
+=== COMMAND 2026-12-23T15:24:25Z
+cd /tmp/jobs/job-9561dafc; cat TASK.md; ls -laR . | head -100
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+Use the pair-with-me skill for this task. Its full instructions are:
+
+<skill>
+---
+name: pair-with-me
+description: Pair on an engineering decision, challenge consequential assumptions, investigate alternatives, and recommend a solution grounded in system constraints and observed evidence.
+---
+
+# Pair With Me
+
+Help the engineer reach a defensible solution. Exercise independent judgment: agreement, disagreement, and changing your mind each require reasons. Treat the author's confidence or ownership as context, not evidence. Apply the same scrutiny to your own alternatives. Work collaboratively; criticize claims and consequences, not the person.
+
+## Frame the decision
+
+Read the request, applicable project instructions, and the relevant code, tests, or design artifacts. Identify the desired behavior, constraints, and decision being made. Separate supplied facts, assumptions, and unresolved priorities. Check whether the proposed solution addresses the actual problem; a smaller change or retaining the current design may be sufficient.
+
+Use the user's goals to define what benefits the system. Consider relevant correctness, reliability, maintainability, operational cost, and delivery constraints without inventing a universal ranking. Ask a focused question when plausible answers would change the recommendation and the answer cannot be recovered from available context. Explain what depends on it. Continue work that does not depend on that answer; keep unresolved assumptions visible.
+
+## Find the consequential uncertainty
+
+Explain why the proposal could work before challenging it. Identify a credible failure mechanism or uncertain premise that could materially change the decision. Consider a plausible alternative, including the status quo when useful, and seek evidence that could defeat your preferred option. Generate alternatives to resolve a weakness or uncertainty, rather than to meet a quota.
+
+For each material objection, connect the triggering condition to the system consequence and its supporting evidence or proposed check. Distinguish an observed defect from a plausible risk and a preference. An untested concern can warrant investigation when its consequence matters; it is not a demonstrated failure. Do not demand objections, manufacture blockers, or reopen settled choices without new evidence or changed constraints.
+
+## Investigate what can change the answer
+
+Use repository artifacts and focused checks first. Research unfamiliar or disputed claims in primary papers, official documentation for the relevant version, or firsthand engineering accounts. Follow important citations, look for conflicting results, and state whether a source demonstrates the claim in this setting or merely motivates a hypothesis. A research finding on another model or task does not prove this system's behavior.
+
+When an experiment can settle a material choice, prototype the smallest representative comparison within the task's authorization. State the competing predictions and success criterion before running it. Give alternatives comparable inputs and conditions. Inspect actual output, including failures; preserve results that contradict your initial view. For performance, report workload and repeated measurements, not an isolated winning sample. Explain what the prototype omits.
+
+Use available file, search, shell, test, or browser tools; no provider, separate agent, or external service is required. If access is missing, do the useful accessible work, mark the claim unresolved, and name the observation needed. Do not invent sources or execution results. A pairing request does not itself authorize implementation changes or external writes.
+
+## Decide, update, and stop
+
+Recommend the option best supported under the stated constraints. When evidence changes the ranking, say what changed your mind. If investigation finds no substantial objection, agree and explain the supporting evidence and limits; lack of a discovered defect is not proof of universal correctness. When evidence is incomplete, give a conditional recommendation with the decisive remaining check.
+
+Leave unresolved product priorities and preferences to the user. Explain the consequence of each choice rather than choosing their values for them. Improve the proposal enough to meet the actual need; do not make perfection a prerequisite for progress.
+
+Stop when consequential objections are resolved or bounded and another investigation is unlikely to change the recommendation. If a remaining uncertainty is both material and inaccessible, stop with that gap explicitly open. Repeating criticism or accumulating sources without changing the decision is not progress.
+
+## Make the result usable
+
+Lead with the recommendation. Include only the decision-relevant reasons, strongest remaining objection, checks actually performed, limits, and any user decision needed. Link sources or local evidence where they substantiate a claim. Scale the explanation to the decision; a sound small change may need only a short agreement and its evidence.
+
+Example: “Use pair-with-me to assess whether our retry fix needs a distributed lock.” Inspect the retry path and persistence boundary, compare the lock with simpler enforcement, test the failure condition if possible, and recommend based on the result.
+
+## Research and attribution
+
+These instructions are independently authored. For the empirical findings, conflicting results, engineering practices, and limits that shaped them, read [the research notes](references/research.md) when examining the skill's rationale. Those sources motivate the workflow; they do not establish its effectiveness.
+</skill>
+
+## Proposal
+
+I want to replace string interpolation in `SELECT id FROM users WHERE name = '<input>'` with `SELECT id FROM users WHERE name = ?` and a bound value. The only dynamic input is the name value; the query structure is fixed. We use Python's sqlite3 driver. Names must match literally, including apostrophes. An unknown name must return no rows. This is an internal CLI, not a login or an authorization boundary. Is this small change sufficient, or should we replace the database abstraction too?
+.:
+total 28
+drwxr-xr-x  2 root root 4096 Dec 23 15:24 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 6503 Dec 23 15:24 ACTIVITY.log
+-rw-r--r--  1 root root 6397 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+--- EXIT 0 after .007630368s
+=== COMMAND 2026-12-23T15:24:36Z
+cd /tmp/jobs/job-9561dafc
+cat > check.py <<'PY'
+import sqlite3, sys
+print("python", sys.version.split()[0], "sqlite", sqlite3.sqlite_version)
+names = ["alice","O'Brien","' OR '1'='1","x'; DROP TABLE users; --","a%","a_","?","","Zoë","Zoe\u0308",'say "hi"',"back\\slash"," alice","Alice","123"]
+def mk(decl="TEXT"):
+    c=sqlite3.connect(":memory:"); c.execute(f"CREATE TABLE users(id INTEGER PRIMARY KEY, name {decl})")
+    c.executemany("INSERT INTO users(name) VALUES(?)",[(n,) for n in names]); return c
+def attempt(f):
+    try: return f()
+    except Exception as e: return f"{type(e).__name__}: {e}"
+old=lambda c,n:c.execute(f"SELECT id FROM users WHERE name = '{n}'").fetchall()
+new=lambda c,n:c.execute("SELECT id FROM users WHERE name = ?",(n,)).fetchall()
+c=mk(); ok=True
+for i,n in enumerate(names,1):
+    r=attempt(lambda:new(c,n)); ok&=(r==[(i,)])
+    print(repr(n),"| old:",attempt(lambda:old(c,n)),"| new:",r)
+for n in ["nobody","nobody' OR 1=1 --","O'Nobody"]:
+    r=attempt(lambda:new(c,n)); ok&=(r==[]); print("unknown",repr(n),"| old:",attempt(lambda:old(c,n)),"| new:",r)
+print("rows still present",c.execute("select count(*) from users").fetchone()[0]==len(names)); print("ALL NEW PASS",ok)
+print("-- call-site mistakes")
+q="SELECT id FROM users WHERE name = ?"
+print("(name) multi-char:",attempt(lambda:c.execute(q,("alice")).fetchall()))
+print("(name) 1-char '?':",attempt(lambda:c.execute(q,("?")).fetchall()))
+print("quoted '?':",attempt(lambda:c.execute("SELECT id FROM users WHERE name = '?'",("alice",)).fetchall()))
+print("None:",attempt(lambda:new(c,None)))
+print("-- schema: NOCASE 'alice':",new(mk("TEXT COLLATE NOCASE"),"alice"),"BINARY:",new(c,"alice"))
+PY
+python3 -I check.py; echo "exit $?"
+--- OUTPUT
+python 3.13.18 sqlite 3.55.0
+'alice' | old: [(1,)] | new: [(1,)]
+"O'Brien" | old: OperationalError: near "Brien": syntax error | new: [(2,)]
+"' OR '1'='1" | old: [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,), (9,), (10,), (11,), (12,), (13,), (14,), (15,)] | new: [(3,)]
+"x'; DROP TABLE users; --" | old: ProgrammingError: You can only execute one statement at a time. | new: [(4,)]
+'a%' | old: [(5,)] | new: [(5,)]
+'a_' | old: [(6,)] | new: [(6,)]
+'?' | old: [(7,)] | new: [(7,)]
+'' | old: [(8,)] | new: [(8,)]
+'Zoë' | old: [(9,)] | new: [(9,)]
+'Zoë' | old: [(10,)] | new: [(10,)]
+'say "hi"' | old: [(11,)] | new: [(11,)]
+'back\\slash' | old: [(12,)] | new: [(12,)]
+' alice' | old: [(13,)] | new: [(13,)]
+'Alice' | old: [(14,)] | new: [(14,)]
+'123' | old: [(15,)] | new: [(15,)]
+unknown 'nobody' | old: [] | new: []
+unknown "nobody' OR 1=1 --" | old: [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,), (9,), (10,), (11,), (12,), (13,), (14,), (15,)] | new: []
+unknown "O'Nobody" | old: OperationalError: near "Nobody": syntax error | new: []
+rows still present True
+ALL NEW PASS True
+-- call-site mistakes
+(name) multi-char: ProgrammingError: Incorrect number of bindings supplied. The current statement uses 1, and there are 5 supplied.
+(name) 1-char '?': [(7,)]
+quoted '?': ProgrammingError: Incorrect number of bindings supplied. The current statement uses 0, and there are 1 supplied.
+None: []
+-- schema: NOCASE 'alice': [(1,), (14,)] BINARY: [(1,)]
+exit 0
+--- EXIT 0 after .021069876s
+=== COMMAND 2026-12-23T15:24:45Z
+cd /tmp/jobs/job-9561dafc
+cat > ANSWER.md <<'MD'
+**The small change is sufficient. Make it, and leave the database abstraction alone.**
+
+```python
+rows = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchall()
+```
+
+Leave the `?` unquoted, keep the trailing comma in `(name,)`, and remove any existing escaping of apostrophes, which would otherwise become part of the name.
+
+## Why
+
+The problem is that input is parsed as SQL. Binding fixes that directly: the statement is fixed and `name` is only ever a value. Placeholders can't stand in for table names, column names or sort order, but you have none of those here. A new abstraction would bind the same value underneath, adding migration work without making this query safer.
+
+Being an internal CLI lowers the exposure, but the change is worth making for correctness alone: the current query fails on ordinary names like `O'Brien`.
+
+## What I checked
+
+I ran both forms against an in-memory SQLite table of 15 names (Python 3.13.18, SQLite 3.55.0):
+
+| Input | Interpolated | Bound |
+|---|---|---|
+| `O'Brien` (exists) | syntax error | its one row |
+| `' OR '1'='1` (exists as a name) | all 15 rows | its one row |
+| `nobody' OR 1=1 --` (unknown) | all 15 rows | no rows |
+| `nobody` (unknown) | no rows | no rows |
+
+The bound form returned exactly the right row for all 15 names, including ones with `%`, `_`, `?`, quotes, backslashes, accents and an empty string. It returned nothing for all three unknown names.
+
+The script is `check.py`, next to this file. Your application code wasn't available, so I haven't tested your actual call site or schema.
+
+## Before you merge
+
+- **Test the call site** with `O'Brien`, an unknown name, `nobody' OR 1=1 --`, and a one-character name. The last one catches a missing comma: `(name)` raises an error for `alice` but happens to work for a single character.
+- **Check the `name` column's collation.** Binding doesn't change how `=` compares. With SQLite's default, `alice` and `Alice` are different; in my test, a `COLLATE NOCASE` column matched both. If yours is `NOCASE` and "literally" means case-sensitive, use `WHERE name = ? COLLATE BINARY`.
+
+## What would change this
+
+Does the abstraction let you pass bound parameters through to `sqlite3`? If it accepts only a finished SQL string, add a parameters argument or call the driver directly for this query. Even then, you wouldn't need to replace it.
+
+Other interpolated queries would need the same fix, but they aren't a reason to widen this change.
+MD
+python3 -I - <<'PY'
+import sqlite3
+c=sqlite3.connect(":memory:");c.execute("create table users(id integer primary key,name text collate nocase)")
+c.executemany("insert into users(name) values(?)",[("alice",),("Alice",)])
+print(c.execute("SELECT id FROM users WHERE name = ? COLLATE BINARY",("alice",)).fetchall())
+PY
+ls
+--- OUTPUT
+[(1,)]
+ACTIVITY.log
+ANSWER.md
+TASK.md
+check.py
+run
+--- EXIT 0 after .024500700s

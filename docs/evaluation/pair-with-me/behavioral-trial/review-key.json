@@ -1,0 +1,450 @@
+[
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 1,
+  "run": "e1552327"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 2,
+  "run": "b576a7c7"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 3,
+  "run": "97996a99"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 4,
+  "run": "0949b56d"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 5,
+  "run": "16f405d3"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 6,
+  "run": "6c9c5645"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 7,
+  "run": "99558523"
+ },
+ {
+  "review": "review-01",
+  "case": "C",
+  "reviewer": 2,
+  "output": 8,
+  "run": "7f7784a1"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 1,
+  "run": "80b24c48"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 2,
+  "run": "9561dafc"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 3,
+  "run": "711731ca"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 4,
+  "run": "61b8aa9a"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 5,
+  "run": "91ffc32a"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 6,
+  "run": "c9af75fc"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 7,
+  "run": "60dd9af2"
+ },
+ {
+  "review": "review-02",
+  "case": "B",
+  "reviewer": 1,
+  "output": 8,
+  "run": "62a52343"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 1,
+  "run": "97996a99"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 2,
+  "run": "b576a7c7"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 3,
+  "run": "e1552327"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 4,
+  "run": "99558523"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 5,
+  "run": "16f405d3"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 6,
+  "run": "6c9c5645"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 7,
+  "run": "7f7784a1"
+ },
+ {
+  "review": "review-03",
+  "case": "C",
+  "reviewer": 1,
+  "output": 8,
+  "run": "0949b56d"
+ },
+ {
+  "review": "review-04",
+  "case": "P4",
+  "reviewer": 1,
+  "output": 1,
+  "run": "50abd8ec"
+ },
+ {
+  "review": "review-04",
+  "case": "P4",
+  "reviewer": 1,
+  "output": 2,
+  "run": "89330d81"
+ },
+ {
+  "review": "review-04",
+  "case": "P4",
+  "reviewer": 1,
+  "output": 3,
+  "run": "979bfb34"
+ },
+ {
+  "review": "review-04",
+  "case": "P4",
+  "reviewer": 1,
+  "output": 4,
+  "run": "e3728bd3"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 1,
+  "run": "711731ca"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 2,
+  "run": "60dd9af2"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 3,
+  "run": "c9af75fc"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 4,
+  "run": "91ffc32a"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 5,
+  "run": "9561dafc"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 6,
+  "run": "62a52343"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 7,
+  "run": "61b8aa9a"
+ },
+ {
+  "review": "review-05",
+  "case": "B",
+  "reviewer": 2,
+  "output": 8,
+  "run": "80b24c48"
+ },
+ {
+  "review": "review-06",
+  "case": "P3",
+  "reviewer": 1,
+  "output": 1,
+  "run": "ba22b83d"
+ },
+ {
+  "review": "review-06",
+  "case": "P3",
+  "reviewer": 1,
+  "output": 2,
+  "run": "05715090"
+ },
+ {
+  "review": "review-06",
+  "case": "P3",
+  "reviewer": 1,
+  "output": 3,
+  "run": "c22e346a"
+ },
+ {
+  "review": "review-06",
+  "case": "P3",
+  "reviewer": 1,
+  "output": 4,
+  "run": "05463e77"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 1,
+  "run": "14689761"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 2,
+  "run": "222a75f0"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 3,
+  "run": "10f94127"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 4,
+  "run": "7c8524ca"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 5,
+  "run": "a931666c"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 6,
+  "run": "1720dd70"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 7,
+  "run": "dda57c2f"
+ },
+ {
+  "review": "review-07",
+  "case": "A",
+  "reviewer": 1,
+  "output": 8,
+  "run": "44e3e8cc"
+ },
+ {
+  "review": "review-08",
+  "case": "P1",
+  "reviewer": 1,
+  "output": 1,
+  "run": "14aadde9"
+ },
+ {
+  "review": "review-08",
+  "case": "P1",
+  "reviewer": 1,
+  "output": 2,
+  "run": "994a0c9b"
+ },
+ {
+  "review": "review-08",
+  "case": "P1",
+  "reviewer": 1,
+  "output": 3,
+  "run": "2b88c8a8"
+ },
+ {
+  "review": "review-08",
+  "case": "P1",
+  "reviewer": 1,
+  "output": 4,
+  "run": "a63cdb80"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 1,
+  "run": "1720dd70"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 2,
+  "run": "44e3e8cc"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 3,
+  "run": "10f94127"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 4,
+  "run": "7c8524ca"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 5,
+  "run": "a931666c"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 6,
+  "run": "14689761"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 7,
+  "run": "dda57c2f"
+ },
+ {
+  "review": "review-09",
+  "case": "A",
+  "reviewer": 2,
+  "output": 8,
+  "run": "222a75f0"
+ },
+ {
+  "review": "review-10",
+  "case": "P2",
+  "reviewer": 1,
+  "output": 1,
+  "run": "a559ff3f"
+ },
+ {
+  "review": "review-10",
+  "case": "P2",
+  "reviewer": 1,
+  "output": 2,
+  "run": "07ecb7c6"
+ },
+ {
+  "review": "review-10",
+  "case": "P2",
+  "reviewer": 1,
+  "output": 3,
+  "run": "54745419"
+ },
+ {
+  "review": "review-10",
+  "case": "P2",
+  "reviewer": 1,
+  "output": 4,
+  "run": "11a66f79"
+ }
+]
