@@ -17,4 +17,6 @@ The `ship-check` cases are read-only security reviews of apps with planted holes
 
 `cases_verify.json` and `cases_writing.json` hold cases for four earlier skills, with their projects in the matching `fixtures_*.py` files. See the [results](../../validation/earlier-skills.md).
 
+`cases_pair.json` holds design decisions, and `cases_taskforce.json` holds jobs for teams of agents, with hidden acceptance tests and a `solo` arm for one agent working alone.
+
 Other results are in the [validation record](../../validation/guided-development.md).

@@ -1,4 +1,4 @@
-> Retired in 0.9.0. See [why](../../validation/pair-with-me.md#behavioral-comparison-december-23-2026).
+> This is the old version, retired in 0.9.0. A [rewritten one](../../../plugins/engineering/skills/pair-with-me/SKILL.md) returned in 0.10.0. See [why](../../validation/pair-with-me.md#behavioral-comparison-december-23-2026).
 
 ```yaml
 name: pair-with-me

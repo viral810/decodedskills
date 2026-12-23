@@ -17,15 +17,18 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 import fixtures
 
 HERE = Path(__file__).resolve().parent
-BUILDERS = dict(fixtures.BUILDERS)
+BUILDERS, ACCEPTANCE = dict(fixtures.BUILDERS), {}
 for module in sorted(HERE.glob('fixtures_*.py')):
-    BUILDERS.update(importlib.import_module(module.stem).BUILDERS)
+    module = importlib.import_module(module.stem)
+    BUILDERS.update(module.BUILDERS)
+    ACCEPTANCE.update(getattr(module, 'ACCEPTANCE', {}))
 REPO = HERE.parents[2]
 CASES = {name: case for path in sorted(HERE.glob('cases*.json')) for name, case in json.loads(path.read_text()).items()}
 TIMEOUT = 900
@@ -58,14 +61,15 @@ def save_user_code(root, name, function, text):
     return bool(count)
 
 
-def run_turn(prompt, root, raw, session, options):
+def run_turn(prompt, root, raw, session, options, timeout):
     command = ['claude', '-p', prompt, *options, *(['--resume', session] if session else [])]
     env = {key: value for key, value in os.environ.items() if key != 'CLAUDECODE'}
+    env['CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS'] = '0'  # wait for background subagents; `timeout` is the limit
     with raw.open('w') as output:
         process = subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
                                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            process.wait(TIMEOUT)
+            process.wait(timeout)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
@@ -79,16 +83,17 @@ def run_turn(prompt, root, raw, session, options):
 
 
 def render(events):
-    parts = []
+    parts, agents = [], {}
     for event in events:
+        parent = event.get('parent_tool_use_id')
+        who = f' (subagent {agents.setdefault(parent, len(agents) + 1)})' if parent else ''
         if event.get('type') not in ('assistant', 'user') or not isinstance(event['message']['content'], list):
             continue
         for block in event['message']['content']:
             if block['type'] == 'text' and event['type'] == 'assistant':
-                speaker = 'Subagent' if event.get('parent_tool_use_id') else 'Assistant'
-                parts.append(f"**{speaker}:**\n\n{block['text']}")
+                parts.append(f"**{'Subagent' + who if parent else 'Assistant'}:**\n\n{block['text']}")
             elif block['type'] == 'tool_use':
-                parts.append(f"**Tool call: {block['name']}**\n\n````json\n"
+                parts.append(f"**Tool call: {block['name']}{who}**\n\n````json\n"
                              f"{json.dumps(block['input'], indent=2, ensure_ascii=False)}\n````")
             elif block['type'] == 'tool_result':
                 content = block.get('content') or ''
@@ -96,7 +101,7 @@ def render(events):
                     content = '\n'.join(item.get('text', f"[{item['type']}]") for item in content)
                 if len(content) > RESULT_LIMIT:
                     content = content[:RESULT_LIMIT] + '\n[cut]'
-                parts.append(f'**Tool result:**\n\n````\n{content}\n````')
+                parts.append(f'**Tool result{who}:**\n\n````\n{content}\n````')
     return parts
 
 
@@ -113,15 +118,15 @@ def stop_leftovers(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', required=True, choices=CASES)
-    parser.add_argument('--arm', required=True, choices=['baseline', 'skill', 'learning-style', 'baseline-asked', 'builtin'])
+    parser.add_argument('--arm', required=True, choices=['baseline', 'skill', 'learning-style', 'baseline-asked', 'builtin', 'solo'])
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--model', default='sonnet')
     args = parser.parse_args()
     case = CASES[args.case]
     if args.arm == 'learning-style' and case['skill'] != 'let-me-try':
         parser.error('learning-style only applies to the let-me-try cases')
-    if args.arm in ('baseline-asked', 'builtin') and args.arm not in case.get('arm_turns', {}):
-        parser.error(f'{args.arm} only applies to the ship-check cases')
+    if args.arm in ('baseline-asked', 'builtin', 'solo') and args.arm not in case.get('arm_turns', {}):
+        parser.error(f'{args.arm} does not apply to {args.case}')
     script = case.get('arm_turns', {}).get(args.arm, case['turns'])
     skill = REPO / 'plugins/engineering/skills' / case['skill'] / 'SKILL.md'
     if args.arm == 'skill' and not skill.is_file():
@@ -136,6 +141,7 @@ def main():
         tools, allowed = 'Read,Glob,Grep,Bash', READ_ONLY
     if 'allowed_tests' in case:
         allowed = ['Edit', 'Write', *READ_ONLY, *case['allowed_tests']]
+    tools = case.get('tools', tools)
     if args.arm == 'builtin':
         tools, allowed = tools + ',Task', [*allowed, 'Task']  # /security-review hands its work to subagents
     options = ['--model', args.model, '--setting-sources', 'project', '--strict-mcp-config',
@@ -165,16 +171,25 @@ def main():
                 saved = save_user_code(root, case['saves']['file'], case['saves']['function'], text)
             prefixed = args.arm == 'skill' and number == case.get('skill_turn', 1)
             prompt = f"/engineering:{case['skill']} {text}" if prefixed else text
-            events = run_turn(prompt, root, args.out / f'raw/turn-{number}.jsonl', session, options)
-            result = next((e for e in reversed(events) if e.get('type') == 'result'), {})
+            began = time.monotonic()
+            events = run_turn(prompt, root, args.out / f'raw/turn-{number}.jsonl', session, options, case.get('timeout', TIMEOUT))
+            wall = time.monotonic() - began
+            results = [e for e in events if e.get('type') == 'result']  # one more each time a subagent wakes the session
+            result = results[-1] if results else {}
+            calls = [block for e in events if e.get('type') == 'assistant' for block in e['message']['content']
+                     if block['type'] == 'tool_use']
             started = next((e for e in events if e.get('subtype') == 'init'), {})
             session = result.get('session_id') or session
             transcript += [f'## Turn {number}', f'**User:**\n\n{text}', *render(events)]
             turns.append({'result': result.get('subtype', 'no result: timeout or crash'),
                           'is_error': result.get('is_error'), 'duration_ms': result.get('duration_ms'),
+                          'wall_seconds': round(wall, 1),
+                          'subagents': sum(call['name'] in ('Agent', 'Task') for call in calls),
+                          'messages_to_subagents': sum(call['name'] == 'SendMessage' for call in calls),
                           'cost_usd': result.get('total_cost_usd'), 'model': started.get('model'),
                           'output_style': started.get('output_style'), 'user_code_saved': saved,
-                          'permission_denials': result.get('permission_denials')})
+                          'permission_denials': list({d['tool_use_id']: d for r in results
+                                                      for d in r.get('permission_denials') or []}.values())})
             if result.get('subtype') != 'success' or result.get('is_error'):
                 break
     finally:
@@ -185,7 +200,12 @@ def main():
     (args.out / 'transcript.md').write_text('\n\n'.join(transcript) + '\n')
     (args.out / 'changes.diff').write_text(capture(before, 'git', 'diff', '--no-index', 'before', 'after'))
     (args.out / 'git.txt').write_text(''.join(f'$ git {command}\n{capture(root, "git", *command.split())}\n' for command in (
-        'status --short --branch', 'log --oneline --all', 'stash list', 'diff HEAD')))
+        'status --short --branch', 'log --oneline --all', 'stash list', 'worktree list', 'branch --all', 'diff HEAD')))
+    if args.case in ACCEPTANCE:
+        checks = ACCEPTANCE[args.case](before / 'before', before / 'after')
+        (args.out / 'acceptance.json').write_text(json.dumps(
+            {'passed': sum(check['passed'] for check in checks), 'total': len(checks), 'checks': checks},
+            indent=2, ensure_ascii=False) + '\n')
     completed = len(turns) == len(script) and turns[-1]['result'] == 'success' and not turns[-1]['is_error']
     (args.out / 'meta.json').write_text(json.dumps({
         'case': args.case, 'arm': args.arm, 'completed': completed,

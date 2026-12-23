@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.9.0 is a preview release. Earlier installed-host checks cover `pr-description`, `rephrase`, and `handoff` in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md), and so do the [two skills added in 0.7.0](../../docs/validation/guided-development.md). Other agents, including Cursor, can [install the same skills](../../README.md#other-agents) but are not tested. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
+Version 0.10.0 is a preview release. Earlier installed-host checks cover `pr-description`, `rephrase`, and `handoff` in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md), and so do the [two skills added in 0.7.0](../../docs/validation/guided-development.md). Other agents, including Cursor, can [install the same skills](../../README.md#other-agents) but are not tested. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
 
 Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, then `/plugin install engineering@decodedskills`. In a terminal, use `claude plugin marketplace add viral810/decodedskills` followed by `claude plugin install engineering@decodedskills`.
 
@@ -11,6 +11,7 @@ Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, 
 | Skill | Use it when |
 | --- | --- |
 | [pr-description](skills/pr-description/SKILL.md) | Drafting or updating a PR/MR description that explains why, includes recorded insights, and describes existing evidence. |
+| [pair-with-me](skills/pair-with-me/SKILL.md) | Getting a second opinion on a plan or design choice before you build it. |
 | [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
 | [handoff](skills/handoff/SKILL.md) | Preparing an evidence-backed file for a fresh session without carrying over the current conversation's assumptions. |
 | [taskforce](skills/taskforce/SKILL.md) | Organizing a coding goal into independent assignments for teammates who message each other directly or through lead relay. |
@@ -23,6 +24,7 @@ After loading the plugin, ask your agent:
 
 - “Use pr-description to draft a description for this branch against develop.”
 - “Use pr-description to update PR 42’s description.”
+- “I’m leaning towards a cache here. Good to go?” (`pair-with-me` can start by itself here.)
 - `/engineering:explain-it-back` I merge this diff in ten minutes.
 - `/engineering:let-me-try` I want to learn SQL joins while we build this report.
 - “Use handoff to write HANDOFF.md so a fresh session can investigate this failure without inheriting our suspected cause.”
@@ -38,6 +40,8 @@ The skill follows the repository’s applicable template. It investigates linked
 Verification and screenshot capture are separate work. This skill reuses existing evidence and can add explanatory diagrams; it does not run checks or capture screenshots.
 
 Install from the `decodedskills` marketplace as `engineering@decodedskills`. See the [repository README](../../README.md) for host-specific commands and [compatibility notes](../../docs/compatibility.md) for validation limits.
+
+`pair-with-me` tests each option, including its own, against real cases in your project, and says which priority would change the answer. It may run experiments in a scratch copy, which can take a few minutes. See its [results](../../docs/validation/improving-retired-skills.md).
 
 `handoff` writes and checks a short file with the goal, constraints, verified facts, workspace state, supported exclusions, optional hypotheses, and a suggested next step. Edit out assumptions you want reconsidered, preserve code in Git, then start a fresh session with the supplied prompt. It does not commit, stash, or clear the session automatically. File tools are required; Git and shell tools improve the evidence but are optional with explicit gaps. See its [validation record](../../docs/validation/handoff.md).
 

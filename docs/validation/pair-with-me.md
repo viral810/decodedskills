@@ -2,7 +2,7 @@
 
 Later installed-host checks are recorded in [repository installation and behavior](installation.md). The dated results below remain historical evidence.
 
-The comparison that the November record lists as missing ran on December 23, 2026. It found **no demonstrated quality benefit** from the skill. See [Behavioral comparison](#behavioral-comparison-december-23-2026). The skill was removed from the plugin in 0.9.0.
+The comparison that the November record lists as missing ran on December 23, 2026. It found **no demonstrated quality benefit** from the skill. See [Behavioral comparison](#behavioral-comparison-december-23-2026). The skill was removed from the plugin in 0.9.0 and [returned with new instructions](improving-retired-skills.md) in 0.10.0. This record covers the old version.
 
 Date: November 26, 2026.
 

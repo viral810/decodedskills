@@ -1,6 +1,6 @@
 # Working in DecodedSkills
 
-This repository distributes original agent skills. The engineering plugin in this checkout includes `pr-description`, `rephrase`, `handoff`, `taskforce`, `explain-it-back`, and `let-me-try`.
+This repository distributes original agent skills. The engineering plugin in this checkout includes `pr-description`, `pair-with-me`, `rephrase`, `handoff`, `taskforce`, `explain-it-back`, and `let-me-try`.
 
 - Keep canonical skills in `plugins/<plugin>/skills/<kebab-case-name>/SKILL.md`.
 - Do not copy third-party skill text. Attribute external ideas and references.

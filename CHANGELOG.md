@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 — 2026-12-23 (preview)
+
+- Bring back `pair-with-me`, rewritten. It puts the best version of each option through the same real cases and names the priority that decides. On projects its author had not seen, it was preferred to the plain model in five of six comparisons.
+- Add evaluation cases for design decisions and for `taskforce`, and let the harness check hidden acceptance tests.
+
 ## 0.9.0 — 2026-12-23 (preview)
 
 - Remove `prove-it-works` and `pair-with-me`, which did not beat the plain model. The README suggests plain requests instead, and the text of both is kept as drafts.
