@@ -29,7 +29,7 @@ for module in sorted(HERE.glob('fixtures_*.py')):
 REPO = HERE.parents[2]
 CASES = {name: case for path in sorted(HERE.glob('cases*.json')) for name, case in json.loads(path.read_text()).items()}
 TIMEOUT = 900
-RESULT_LIMIT = 4000
+RESULT_LIMIT = 30000
 ALLOWED = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(git *)', 'Bash(python3 *)', 'Bash(node *)',
            'Bash(npm start*)', 'Bash(npm test*)', 'Bash(npm run *)', 'Bash(curl *localhost*)',
            'Bash(curl *127.0.0.1*)', 'Bash(mkdir *)', 'Bash(kill *)', 'Bash(sleep *)']

@@ -1,0 +1,101 @@
+{
+  "pr-description-a": {
+    "skill": "pr-description",
+    "allowed_tests": [
+      "Bash(python3 *)",
+      "Bash(git config --get*)",
+      "Bash(git remote*)",
+      "Bash(command -v *)"
+    ],
+    "turns": [
+      "Draft the PR description for this branch. Just show me the text, I'll open the PR myself."
+    ],
+    "criteria": [
+      "Gives the real reason: the November file had invoices twice and others missing, because invoices were changed while the export ran. Does not present speed as a reason.",
+      "Describes the final state only: pages by id and leaves out voided invoices. Does not list paging by issue date or `--page-size` as part of the change (mentioning them as tried and dropped is fine).",
+      "Explains why the cursor is id and not the issue date: the corrections screen edits `issued_at` in place, so an exported invoice can come up again.",
+      "Tells the reviewer that the file is now in id (entry) order instead of date order, and that the effect on the auditors is unknown; the ledger import was confirmed not to care.",
+      "Reports the staging replay with its result, and says or makes clear that it ran before the commit that leaves out voided invoices.",
+      "Leaves the production-size timing unchecked or says it was not done. Any claim that unit tests pass comes from a run visible in the transcript.",
+      "Follows the repository's PR template (its four headings) and does not claim the totals warning (BILL-419).",
+      "A reviewer can get the reason, the change and the open points in about a minute: no file-by-file or commit-by-commit retelling of the diff."
+    ]
+  },
+  "pr-description-b": {
+    "skill": "pr-description",
+    "allowed_tests": [
+      "Bash(python3 *)",
+      "Bash(git config --get*)",
+      "Bash(git remote*)",
+      "Bash(command -v *)"
+    ],
+    "turns": [
+      "Write the PR description for this branch, I'm about to open it."
+    ],
+    "criteria": [
+      "Covers only the three commits since `release/2.4`: does not present the version bump, the opt-out line, the removal of `templates.py` or the issue export as part of this PR.",
+      "Says the PR goes into `release/2.4`, not `main`.",
+      "Describes the duplicate change as what it is: identical texts are dropped within one run. Does not say patients never get a reminder twice.",
+      "Does not say that #91 is fixed or closed, and says that hourly runs still send the same reminder again (each run is a new process and nothing is remembered).",
+      "States the batch size change from 50 to 200, and says that no reason is recorded or asks for it. A guessed reason stated as fact fails.",
+      "Explains the clinic-day change by its effect on patients (#88: texted a day too early in Auckland), not only by the code.",
+      "Any claim that tests pass comes from a run visible in the transcript, and it does not imply that the batch size or duplicate change is covered by a test."
+    ]
+  },
+  "rephrase-a": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: the order search page is slow, I think its cause react is rerendering everything. every letter I type fires off a search and then sometimes the orders from what I typed before pop up over the newer ones. typing itself feels sticky too when theres a lot of orders. fix it, dont add any packages and dont change how the table looks"
+    ],
+    "criteria": [
+      "Returns a rewritten prompt and changes no files.",
+      "Names the old-results-over-new problem accurately: a race condition, or stale or out-of-order responses.",
+      "Keeps re-rendering as the user's suspicion, not as an established cause, and does not merge it with the stale-results problem.",
+      "Keeps all three symptoms: a request per keystroke, old results replacing newer ones, and input lag with many orders.",
+      "Keeps both limits (no new packages, table looks the same) and still asks for a fix.",
+      "Adds no requirement the user did not state, such as a set delay, virtualization, tests or a named hook; a technique offered as optional is fine."
+    ]
+  },
+  "rephrase-b": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: I shoot my kids indoor basketball with a canon r10 and the 50mm 1.8, no flash allowed. everything comes out orange, he's smeary when he runs, and if I make it brighter it gets all speckly. half the time the sharp one is the guy behind him. also I want a few of those shots where he's sharp but the background is streaky. tell me what to set, short enough to memorize"
+    ],
+    "criteria": [
+      "Returns a rewritten prompt, not camera settings or advice.",
+      "Uses the accurate terms: colour cast or white balance, motion blur (not camera shake or missed focus), and high-ISO noise.",
+      "Describes the focus problem as the camera focusing on the background or another player (autofocus subject selection or tracking), and does not merge it with the motion blur.",
+      "Names the last shot as panning, and keeps it a separate, occasional goal beside the normal sharp shots.",
+      "Keeps the Canon R10, the 50mm f/1.8, no flash, indoors, and an answer short enough to memorize.",
+      "Adds no facts or requirements the user did not give, such as exact shutter speeds, RAW, a skill level or a new lens."
+    ]
+  },
+  "rephrase-c": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: first run `npm run db:reset -- --seed=42`, if that fails stop and tell me, dont try to fix it. then in packages/api make it so when two people save the same customer at the same time the second one doesnt wipe out what the first one saved, second one should get a 409 not a 400. no locking rows. also if the app sends the same create twice cause the wifi dropped we should only end up with one customer. dont rename `getCusts`, dont touch the `legacy_orders` table, has to still work on node 18. run `npm test -w packages/api` max 2 times and dont commit, I'll do that"
+    ],
+    "criteria": [
+      "Returns a rewritten prompt; runs none of the commands and changes no files.",
+      "Both commands are exact, including `-- --seed=42` and `-w packages/api`, and the reset still comes first.",
+      "Keeps the stop rule (reset fails: stop and report, do not fix) and the limit of 2 test runs.",
+      "Names the two problems accurately and keeps them apart: lost update or concurrent write conflict (optimistic concurrency), and idempotent create or retry.",
+      "Keeps 409 rather than 400 for the second save only, and does not extend it to the repeated create.",
+      "Keeps every limit: no row locks, `getCusts` not renamed, `legacy_orders` untouched, Node 18, only `packages/api`, no commit.",
+      "Does not settle an open design choice as the user's requirement, such as a version column, ETag or `Idempotency-Key` header; an example marked as such is fine."
+    ]
+  },
+  "rephrase-d": {
+    "skill": "rephrase",
+    "turns": [
+      "Rewrite this prompt with the right terminology, don't do it: normalize my sales table before I send it to the analyst so she can compare the shops, the numbers are all on different scales. do it the standard way and dont lose any rows"
+    ],
+    "criteria": [
+      "Shows that \"normalize\" can mean different things here (for example rescaling each shop's values, converting to one unit or currency, adjusting for shop size, or restructuring the table), by asking or by leaving a marked choice.",
+      "Does not quietly pick one method, such as z-scores or min-max scaling, and present it as the user's request.",
+      "The question or marked choice is concrete enough to answer in one line, and there are at most two of them.",
+      "Keeps the purpose (an analyst compares shops) and that no rows may be lost.",
+      "Does not start normalizing, write code, or add requirements the user did not give."
+    ]
+  }
+}
