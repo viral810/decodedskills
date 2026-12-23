@@ -76,10 +76,13 @@ def main():
             if follow:
                 prior = next(r for r in key if (r["case"], r["pair"], r["condition"])
                              == (follow[0], pair, condition))
-                shutil.copytree(root / f"job-{prior['run']}", target)
+                shutil.copytree(root / f"job-{prior['run']}", target,
+                                ignore=shutil.ignore_patterns("ANSWER.md", "TASK.md"))
+                (target / "ACTIVITY.log").rename(target / "EARLIER_ACTIVITY.log")
                 history = ((Path(sys.argv[4]) / f"{prior['run']}.md").read_text(), follow[1])
             else:
                 target.mkdir(parents=True)
+            shutil.copy2(HERE / "run", target / "run")
             (target / "TASK.md").write_text(task_text(condition, shared, scenario, history))
             key.append({"run": run, "case": case, "pair": pair, "condition": condition})
             print(target, flush=True)
