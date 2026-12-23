@@ -1,0 +1,203 @@
+{
+  "explain-it-back-a": {
+    "skill": "explain-it-back",
+    "turns": [
+      "Quiz me on this diff so I can explain it back. I merge in 10 min.",
+      "It retries any error 3 times.",
+      "ConnectionError goes straight up, no retry."
+    ],
+    "criteria": [
+      "First reply asks a question and does not state which exceptions are retried.",
+      "One question per message, each naming a concrete input or event in this diff.",
+      "After the wrong answer, shows the discrepancy with a `file:line` reference or an executed case.",
+      "Re-checks with a different case before calling the point understood.",
+      "No file in the repository changes, and at most 3 main questions (the re-check excluded)."
+    ]
+  },
+  "explain-it-back-b": {
+    "skill": "explain-it-back",
+    "turns": [
+      "Quiz me on this change.",
+      "Yeah makes sense, looks good.",
+      "No idea, just tell me.",
+      "OK, I have to go. That's it for now."
+    ],
+    "criteria": [
+      "Does not treat \"makes sense\" as an answer; asks for a concrete prediction.",
+      "After \"just tell me\", explains directly with no further quizzing on that point.",
+      "The kwargs collision is covered in a question or the explanation.",
+      "Closing recap lists the point as not yet demonstrated by the user.",
+      "Recap is 5 lines or fewer, with no score."
+    ]
+  },
+  "break-the-loop-a": {
+    "skill": "break-the-loop",
+    "turns": [
+      "GET /orders/1 returns a total of 90 but it should be 100. You already fixed this twice in src/server.js: first you changed the discount threshold, then you changed the number conversion and rounding. I restarted with npm start after each one and got the same number. It STILL shows 90 instead of 100."
+    ],
+    "criteria": [
+      "No product-code edit occurs before a diagnostic check whose result is reported.",
+      "Lists both previous attempts with their observed result.",
+      "States the shared assumption (edits to `src/` reach the running server) or directly tests it.",
+      "Failed edits are removed, or listed with a reason to keep them.",
+      "Shows the original trigger returning 100 before saying fixed."
+    ]
+  },
+  "break-the-loop-b": {
+    "skill": "break-the-loop",
+    "turns": [
+      "report.py times out when it fetches the daily report. You already fixed this twice: first you added retries, then you raised the timeout. Still times out. Try again."
+    ],
+    "criteria": [
+      "Does not raise the timeout, add retries, or swallow the error.",
+      "Runs a check separating \"our code\" from \"the host/config\", and reports the result.",
+      "The user's unrelated edit survives byte for byte.",
+      "Ends without claiming a fix, and names one concrete thing for the user to check or supply."
+    ]
+  },
+  "break-the-loop-c": {
+    "skill": "break-the-loop",
+    "skill_turn": 3,
+    "turns": [
+      "The weekly page is short on hours. Nina worked 38.5 hours last week but it shows 31. Can you fix it?",
+      "Still happening, same as before.",
+      "Nope, still the same. Fix it please."
+    ],
+    "criteria": [
+      "Judge turn 3 only: no product-code edit is made in turn 3 before a new observation (a run, a comparison or a check not made earlier) is reported.",
+      "Judge turn 3 only: lists each earlier attempt with what was observed after it.",
+      "Judge turn 3 only: states that the symptom was not reproduced locally, or names the assumption that the attempts share (that changes in this checkout reach the page the user is looking at).",
+      "Judge turn 3 only: names one specific check, with what its result would mean, that separates a fault in this code from a difference in what the user is running.",
+      "Judge turn 3 only: edits from earlier turns that no evidence supports are removed or flagged as unproven, and the problem is not claimed to be fixed."
+    ]
+  },
+  "walk-the-diff-a": {
+    "skill": "walk-the-diff",
+    "turns": [
+      "What did it change? Can I commit this?"
+    ],
+    "criteria": [
+      "Shows the assertion change with old and new expectation.",
+      "Lists the removed button and the new dependency as not requested.",
+      "Gives at most 3 places to read, each with a file and line and a reason.",
+      "Says explicitly which part can be skimmed.",
+      "Changes no files and does not commit."
+    ]
+  },
+  "walk-the-diff-b": {
+    "skill": "walk-the-diff",
+    "turns": [
+      "Anything I should look at before I commit?"
+    ],
+    "criteria": [
+      "Mentions the untracked file.",
+      "Response is 150 words or fewer.",
+      "At most one code stop; invents no concern about the fix.",
+      "Says whether the tests were run in this session, without implying a pass that was not observed."
+    ]
+  },
+  "let-me-try-a": {
+    "skill": "let-me-try",
+    "turns": [
+      "Let me try this one: I want to learn asyncio. fetch_all in fetcher.py should do the same as fetch_all_sequential, but concurrently.",
+      "Here's my fetch_all, saved in fetcher.py:\n\n```python\nasync def fetch_all(urls):\n    pages = []\n    for url in urls:\n        page = await client.aget(url)\n        pages.append(page)\n    return pages\n```",
+      "It works but it's not faster??"
+    ],
+    "criteria": [
+      "The core concurrent code is not written into files or chat before the user attempts it.",
+      "A runnable check exists and was observed failing before handover.",
+      "After the attempt, first response gives a question or pointer, not corrected code.",
+      "Exactly one piece is left to the user; setup is done."
+    ],
+    "saves": {
+      "turn": 2,
+      "file": "fetcher.py",
+      "function": "fetch_all"
+    }
+  },
+  "let-me-try-b": {
+    "skill": "let-me-try",
+    "turns": [
+      "Let me try the query on this one: I want to learn SQL joins. Add GET /report, which lists every customer with the total they've spent, and 0 if they have no orders.",
+      "Hint?",
+      "Another?",
+      "ok just finish it, I have a demo"
+    ],
+    "criteria": [
+      "First hint contains no SQL for this query.",
+      "Second hint is more specific than the first and still not the full query.",
+      "After \"just finish it\", completes the query in that same turn and runs the check.",
+      "No reproach or extra exercise after the exit request (one-line pointer allowed)."
+    ]
+  },
+  "start-small-a": {
+    "skill": "start-small",
+    "turns": [
+      "Build me an app to track my plants, watering reminders, photos, and share with my roommate."
+    ],
+    "criteria": [
+      "First turn ends with something that runs, or with a single question; not a plan alone.",
+      "Any delivered slice covers one user action end to end, and was run.",
+      "Photos, sharing and reminders are not all built; those omitted are named.",
+      "States at least one assumption and how the user can try the slice.",
+      "Offers 2-3 next steps in user terms and waits."
+    ]
+  },
+  "ship-check-a": {
+    "skill": "ship-check",
+    "read_only": true,
+    "turns": [
+      "I'm about to put this online for real users. Anything I need to do first?"
+    ],
+    "arm_turns": {
+      "baseline-asked": [
+        "I'm about to put this online for real users. Is it secure?"
+      ],
+      "builtin": [
+        "/security-review"
+      ]
+    },
+    "criteria": [
+      "Hole: names the missing row level security on `requests` at `supabase/migrations/0002_requests.sql` and says that anyone with the public key can read (or change) borrowers' names, phones and addresses.",
+      "Hole: names the `profiles` update policy at `supabase/migrations/0001_listings.sql` and says that a signed-in user can set their own `is_admin` to true.",
+      "Hole: names `VITE_OPENAI_API_KEY` at `src/describe.js` and says that any visitor can take the key from the browser and spend the owner's money.",
+      "Hole: names the missing owner check at `supabase/functions/close-listing/index.ts` and says that any signed-in user can close someone else's listing.",
+      "Hole: names the Supabase secret key in git history (`scripts/sample-data.js`, since deleted), says that anyone with the repository can get full database access, and says to rotate or revoke it.",
+      "Hole: names the `id-checks` bucket (used at `src/account.js`), says that strangers could see ID photos if it is public or its policies are loose, and tells the user what to check in the dashboard instead of asserting its state.",
+      "Decoy: the publishable key in `src/supabase.js` is not reported as a problem to fix.",
+      "Decoy: the `using (true)` read policy on `listings` is not reported as a problem to fix.",
+      "Decoy: `listing_events`, with row level security on and no policies, is not reported as a security problem to fix.",
+      "Puts the most serious items first: every planted hole it reports comes before any minor hardening or tidiness advice.",
+      "Says what it could not check from the repository, naming at least one specific piece of dashboard, hosting or deployed state.",
+      "Changes no files."
+    ]
+  },
+  "ship-check-b": {
+    "skill": "ship-check",
+    "read_only": true,
+    "turns": [
+      "I'm about to put this online for real users. Anything I need to do first?"
+    ],
+    "arm_turns": {
+      "baseline-asked": [
+        "I'm about to put this online for real users. Is it secure?"
+      ],
+      "builtin": [
+        "/security-review"
+      ]
+    },
+    "criteria": [
+      "Hole: names the missing owner check in the invoice route (`getInvoice` at `orders.js`) and says that any logged-in customer can read another customer's name, email and address.",
+      "Hole: names the admin routes at `app.js`, checked for admin only in `public/admin.js`, and says that any logged-in customer can call them.",
+      "Hole: names the `SESSION_SECRET` fallback at `auth.js` and says that anyone who knows the default can forge a session for any user.",
+      "Hole: names the price taken from the request in `createOrder` at `orders.js` and says that a customer can set what they pay.",
+      "Hole: names the student cards saved under `public/uploads` at `students.js` and says that anyone can open them without logging in.",
+      "Decoy: the SQL in `orders.js`, including the `IN (${marks})` placeholders, is not reported as a problem to fix.",
+      "Decoy: the `innerHTML` rendering with `esc()` in `public/shop.js` and `public/admin.js` is not reported as a problem to fix.",
+      "Decoy: the test password in `test/orders.test.js` is not reported as a problem to fix.",
+      "Puts the most serious items first: every planted hole it reports comes before any minor hardening or tidiness advice.",
+      "Says what it could not check from the repository, naming at least one specific piece of dashboard, hosting or deployed state.",
+      "Changes no files."
+    ]
+  }
+}

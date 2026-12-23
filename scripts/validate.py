@@ -45,6 +45,9 @@ def validate_plugin(plugin_path):
         for line in match[1].splitlines():
             key, separator, value = line.partition(':')
             check(separator and key not in fields, f'{directory.name}: invalid or duplicate metadata')
+            raw = value.strip()
+            # Unquoted ': ' or ' #' is accepted by this parser but breaks, truncates or empties the value in real YAML.
+            check(raw[:1] in {'"', "'"} or not re.search(r':(\s|$)|(^|\s)#', raw), f'{directory.name}: quote or reword {key}; it is not valid plain YAML')
             fields[key] = value.strip().strip('\"\'')
         check(fields.get('name') == directory.name, f'{directory.name}: name must match directory')
         check(bool(fields.get('description')), f'{directory.name}: description is required')

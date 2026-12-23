@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.6.1 preview. The engineering plugin includes `pr-description`, `prove-it-works`, `pair-with-me`, `rephrase`, `handoff`, and `taskforce`. Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
+**Status:** v0.7.0 preview. The engineering plugin includes nine skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
 
 ## Local development
 
@@ -44,19 +44,38 @@ For a local candidate, replace `viral810/decodedskills` with the absolute path t
 
 Use `codex plugin marketplace list` and `codex plugin list --marketplace decodedskills` to inspect the selected source and installation. These commands check installation, not workflow behavior.
 
-### Cursor
-
-The package includes both an Agent Plugins manifest and `.cursor-plugin` manifests. Current documentation describes repository imports through Dashboard → Plugins & MCPs → Team marketplaces, followed by installation from Customize. That route requires an eligible team plan and permissions. Use `https://github.com/viral810/decodedskills` as the repository source. This editor marketplace route has not been verified here. See the [current plugin documentation](https://cursor.com/docs/plugins), now branded Grok Build, and our [host-specific results](docs/compatibility.md).
-
-For local authoring, the same documentation describes copying the plugin folder to `~/.cursor/plugins/local/engineering` and reloading the editor, if local imports are allowed. That local route also remains unverified here; it is separate from marketplace installation.
-
-The installed legacy `cursor agent` CLI also exposes `--plugin-dir ./plugins/engineering` for a session-local package. That is a separate loading route; it does not test marketplace installation. Check the CLI version independently from the editor. Install through one route per surface to avoid duplicate skills.
-
 ### Other agents
 
-Agents supporting Agent Skills can consume individual `plugins/engineering/skills/<name>/` directories. Agent-specific installation instructions will be added after testing. Install through one method per agent to avoid duplicate skills.
+Codex and Claude Code are the supported hosts. Other agents that read [Agent Skills](https://agentskills.io), including Cursor, can install the same skills with the open source `skills` CLI (requires Node.js). Run this in your project:
+
+```sh
+npx skills add viral810/decodedskills
+```
+
+Choose your agent and skills when prompted, or pass them directly, for example `--agent cursor --skill '*'`. You can also copy individual `plugins/engineering/skills/<name>/` directories into your agent's skills folder. Skills installed this way have no `engineering` namespace.
+
+We do not test these skills in other agents. Install through one method per agent to avoid duplicate skills.
 
 Repository marketplaces and public directory listings are separate distribution routes. This milestone verifies repository installs; it does not submit listings or introduce an MCP service.
+
+## A light workflow
+
+For a small change you understand, skip the skills: ask, look at the diff, run it, commit. For anything bigger, use only the step you need.
+
+| Moment | Skill |
+| --- | --- |
+| You know what you want but not the words for it | `rephrase` |
+| There is a real design choice to make | `pair-with-me` |
+| You want to learn this part, not just ship it | `let-me-try` |
+| The work splits cleanly between several agents | `taskforce` |
+| The session is weighed down and you want a fresh one | `handoff` |
+| You need evidence that it works | `prove-it-works` |
+| You have to decide whether to accept a change | `walk-the-diff` |
+| You need to be able to explain it yourself | `explain-it-back` |
+| You are ready to share it | `pr-description` |
+| You are about to put an app online for the first time | No skill: [ask a plain question](docs/validation/ship-check.md#what-to-do-instead) |
+
+Most changes need one of these at most. No skill launches another. `let-me-try`, `explain-it-back`, `rephrase`, and `taskforce` run only when you ask for them.
 
 ## Engineering skills
 
@@ -66,6 +85,11 @@ Repository marketplaces and public directory listings are separate distribution 
 - [rephrase](plugins/engineering/skills/rephrase/README.md): explicitly request a copyable rewrite of an informal prompt using accurate domain terminology, preserving intent without executing the request. Works across domains.
 - [handoff](plugins/engineering/skills/handoff/SKILL.md): write and check a short file for a fresh session, separating evidence from hypotheses and leaving assumptions open to user review. See its [validation record](docs/validation/handoff.md).
 - [taskforce](plugins/engineering/skills/taskforce/SKILL.md): split a coding goal into independent assignments and coordinate workers directly or through the lead.
+- [walk-the-diff](plugins/engineering/skills/walk-the-diff/SKILL.md): see what you did not ask for, which tests got weaker, and the few places worth reading before you accept a change.
+- [explain-it-back](plugins/engineering/skills/explain-it-back/SKILL.md): explicitly ask to be quizzed on a change, and compare your predictions with what the code does.
+- [let-me-try](plugins/engineering/skills/let-me-try/SKILL.md): explicitly ask to write the key part yourself, with the setup done and hints instead of answers.
+
+The last three come from [research into developer pain points](docs/research/developer-pain-points.md). See their [evaluation](docs/validation/guided-development.md) and what is [planned next](docs/research/next-round.md).
 
 See [engineering usage](plugins/engineering/README.md) and the authoring validation records for [pr-description](docs/validation/pr-description.md), [prove-it-works](docs/validation/prove-it-works.md), and [pair-with-me](docs/validation/pair-with-me.md).
 
@@ -76,7 +100,7 @@ See the [rephrase validation record](docs/validation/rephrase.md) for invocation
 - `plugins/engineering/`: engineering plugin, with portable and host manifests.
 - `plugins/engineering/skills/`: canonical engineering skills, shared across agents.
 - `.claude-plugin/marketplace.json`: Claude Code plugin catalog.
-- `.cursor-plugin/marketplace.json`: Cursor plugin catalog.
+- `.cursor-plugin/marketplace.json`: plugin catalog for importing this repository in Cursor; not a tested route.
 - `.agents/plugins/marketplace.json`: Codex plugin catalog.
 - `templates/skill/`: authoring template, excluded from the installed skill collection.
 - `scripts/validate.py`: dependency-free repository checks.
