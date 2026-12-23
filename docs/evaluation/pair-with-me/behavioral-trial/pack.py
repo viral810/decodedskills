@@ -28,7 +28,9 @@ def blind_log(text, task):
     for line in text.splitlines():
         bare = line.strip()
         cut_off = len(bare) > 12 and any(k.startswith(bare) for k in known)
-        if bare in known or cut_off:
+        # A cut-off front matter line runs into the next output; TASK.md sizes differ.
+        leak = "description: Pair on" in line or line.endswith(" TASK.md")
+        if bare in known or cut_off or leak:
             continue
         kept.append(line)
     return re.sub(r"\n{3,}", "\n\n", blind("\n".join(kept))) + "\n"
