@@ -2,7 +2,7 @@
 
 Original, composable skills for agentic software development.
 
-**Status:** v0.7.0 preview. The engineering plugin includes nine skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
+**Status:** v0.8.0 preview. The engineering plugin includes eight skills, listed [below](#engineering-skills). Installation and behavior results are tracked separately by host and revision in [compatibility](docs/compatibility.md). GitHub may serve a newer package.
 
 ## Local development
 
@@ -70,7 +70,7 @@ For a small change you understand, skip the skills: ask, look at the diff, run i
 | The work splits cleanly between several agents | `taskforce` |
 | The session is weighed down and you want a fresh one | `handoff` |
 | You need evidence that it works | `prove-it-works` |
-| You have to decide whether to accept a change | `walk-the-diff` |
+| You have to decide whether to accept a change | No skill: ask “What did it change, and can I commit it?” |
 | You need to be able to explain it yourself | `explain-it-back` |
 | You are ready to share it | `pr-description` |
 | You are about to put an app online for the first time | No skill: [ask a plain question](docs/validation/ship-check.md#what-to-do-instead) |
@@ -85,11 +85,10 @@ Most changes need one of these at most. No skill launches another. `let-me-try`,
 - [rephrase](plugins/engineering/skills/rephrase/README.md): explicitly request a copyable rewrite of an informal prompt using accurate domain terminology, preserving intent without executing the request. Works across domains.
 - [handoff](plugins/engineering/skills/handoff/SKILL.md): write and check a short file for a fresh session, separating evidence from hypotheses and leaving assumptions open to user review. See its [validation record](docs/validation/handoff.md).
 - [taskforce](plugins/engineering/skills/taskforce/SKILL.md): split a coding goal into independent assignments and coordinate workers directly or through the lead.
-- [walk-the-diff](plugins/engineering/skills/walk-the-diff/SKILL.md): see what you did not ask for, which tests got weaker, and the few places worth reading before you accept a change.
 - [explain-it-back](plugins/engineering/skills/explain-it-back/SKILL.md): explicitly ask to be quizzed on a change, and compare your predictions with what the code does.
 - [let-me-try](plugins/engineering/skills/let-me-try/SKILL.md): explicitly ask to write the key part yourself, with the setup done and hints instead of answers.
 
-The last three come from [research into developer pain points](docs/research/developer-pain-points.md). See their [evaluation](docs/validation/guided-development.md) and what is [planned next](docs/research/next-round.md).
+The last two come from [research into developer pain points](docs/research/developer-pain-points.md). See their [evaluation](docs/validation/guided-development.md) and what is [planned next](docs/research/next-round.md).
 
 See [engineering usage](plugins/engineering/README.md) and the authoring validation records for [pr-description](docs/validation/pr-description.md), [prove-it-works](docs/validation/prove-it-works.md), and [pair-with-me](docs/validation/pair-with-me.md).
 

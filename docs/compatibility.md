@@ -12,6 +12,11 @@ Skills clients, including Cursor, can install the skills through the
 The `.cursor-plugin` manifests stay because Cursor needs that catalog to import a
 repository. Repository validation keeps them consistent; nothing else checks them.
 
+## Release 0.8.0 scope
+
+Version 0.8.0 removes `walk-the-diff`. The remaining skill instructions are
+unchanged from 0.7.0.
+
 ## Release 0.7.0 scope
 
 Version 0.7.0 adds `walk-the-diff`, `explain-it-back`, and `let-me-try`. They were exercised in Claude Code 2.1.357 only, loaded from this

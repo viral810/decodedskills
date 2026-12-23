@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one guided-development case in real headless Claude Code sessions.
 
-    python3 run.py --case walk-the-diff-a --arm baseline --out /tmp/evals/walk-the-diff-a/baseline
+    python3 run.py --case explain-it-back-a --arm baseline --out /tmp/evals/explain-it-back-a/baseline
 
 Graders get transcript.md, changes.diff and git.txt. Keep meta.json and raw/ from
 them: those name the arm. Linux only (leftover processes are found through /proc).
