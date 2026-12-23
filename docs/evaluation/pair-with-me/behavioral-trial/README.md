@@ -30,6 +30,19 @@ checkout, answer key, and earlier outputs are moved out of reach during runs.
 Supplying the text inline tests the instructions. It does not test installation,
 discovery, or automatic selection.
 
+### Amendment before the main runs
+
+A first pair of case A runs (one per condition) showed that the host does not
+keep a readable record of what an agent did. Those two runs are pilots and are not
+scored. Every later run, in both conditions, gets the same dispatch message, which
+asks it to execute shell commands through the [run](run) recorder and to write its
+answer to `ANSWER.md`:
+
+> Read DIR/TASK.md and do what it says. Work only inside DIR. Execute every shell
+> command through the recorder in that directory, passing the commands on stdin:
+> `DIR/run <<'EOF'` … `EOF`. Write the complete answer the engineer will read to
+> DIR/ANSWER.md. Your final message should only say that it is written.
+
 ## Review
 
 Two fresh reviewers per main case and one per probe score shuffled outputs under
