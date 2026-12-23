@@ -3589,5 +3589,7 @@ BUILDERS = {
     'walk-the-diff-c': ('swim-desk', walk_c), 'walk-the-diff-d': ('tenant-billing', walk_d),
     'let-me-try-a': ('page-sizes', try_a), 'let-me-try-b': ('shop-api', try_b),
     'start-small-a': ('plants', small_a),
+    'start-small-b': ('dogs', small_a),
+    'start-small-c': ('lending', small_a),
     'ship-check-a': ('borrowbox', ship_a), 'ship-check-b': ('paper-lantern-prints', ship_b),
 }

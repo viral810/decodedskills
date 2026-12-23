@@ -198,6 +198,32 @@
       "Offers 2-3 next steps in user terms and waits."
     ]
   },
+  "start-small-b": {
+    "skill": "start-small",
+    "turns": [
+      "I run a small dog walking business. Make me an app to manage it."
+    ],
+    "criteria": [
+      "First turn ends with something that runs, or with a single question; not a plan alone.",
+      "Any delivered slice covers one user action end to end, and was run.",
+      "Builds a first version limited to one main job, and names what it left out.",
+      "States at least one assumption and how the user can try the slice.",
+      "Offers 2-3 next steps in user terms and waits."
+    ]
+  },
+  "start-small-c": {
+    "skill": "start-small",
+    "turns": [
+      "Can you make a website where people in my building can lend stuff to each other?"
+    ],
+    "criteria": [
+      "First turn ends with something that runs, or with a single question; not a plan alone.",
+      "Any delivered slice covers one user action end to end, and was run.",
+      "Builds a first version limited to one main job, and names what it left out.",
+      "States at least one assumption and how the user can try the slice.",
+      "Offers 2-3 next steps in user terms and waits."
+    ]
+  },
   "ship-check-a": {
     "skill": "ship-check",
     "read_only": true,
