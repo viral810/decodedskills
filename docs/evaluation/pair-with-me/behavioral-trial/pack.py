@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build blinded, shuffled review folders: pack.py KEY_FILE JOBS_DIR OUT_DIR REVIEW_KEY"""
 import json
+import os
 import random
 import re
 import shutil
@@ -14,6 +15,10 @@ jobs, out, review_key = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
 HARNESS = {"ANSWER.md", "ACTIVITY.log", "EARLIER_ACTIVITY.log", "TASK.md", "run"}
 TEXT = {".py", ".sh", ".sql", ".txt", ".out", ".md", ".json", ".csv", ""}
 
+MIN_PIECE = 12
+# ls -l entries for the harness files, and directory totals.
+LISTING = re.compile(r"^total \d+$|^[-d][rwx-]{9}.* (TASK\.md|(EARLIER_)?ACTIVITY\.log|\.)$")
+
 
 def blind(text):
     text = re.sub(r"Use the pair-with-me skill.*?</skill>\n*", "", text, flags=re.S)
@@ -21,25 +26,37 @@ def blind(text):
     return re.sub(r"(the )?`?/?pair[- ]with[- ]me`?( skill)?", "[removed]", text, flags=re.I)
 
 
-def blind_log(text, task):
-    """Remove lines of the printed task, which contain the skill for one condition.
+def strip_known(line, known):
+    """Remove a task line, or a cut-off piece of one, and keep anything joined to it."""
+    bare = line.strip()
+    if bare in known:
+        return ""
+    if len(bare) > MIN_PIECE and any(k.endswith(bare) for k in known):
+        return ""
+    shared = max((len(os.path.commonprefix([bare, k])) for k in known), default=0)
+    return bare[shared:] if shared > MIN_PIECE else line
 
-    Only those lines go, so work done in the same command stays visible.
+
+def blind_log(text, task):
+    """Remove the printed task, which contains the skill for one condition.
+
+    Skill lines go wherever they appear. Other task lines go only inside a printout,
+    because a run's own output can repeat them. Listing lines whose sizes reveal the
+    condition go too.
     """
-    known = {line.strip() for line in task.splitlines() if line.strip()}
+    lines = {line.strip() for line in task.splitlines() if line.strip()}
+    skill_text = "".join(re.findall(r"<skill>.*?</skill>", task, re.S))
+    skill = {k for k in lines if k in skill_text and len(k) > MIN_PIECE}
     kept, printing = [], False
     for line in text.splitlines():
-        bare = line.strip()
-        # A log may hold a shortened copy, whose last line runs into the next output.
-        cut_off = len(bare) > 12 and any(k.startswith(bare) for k in known)
-        joined = "description: Pair on" in line
-        if bare == "# Task":
-            printing = True
-        elif bare and not (bare in known or cut_off or joined):
-            printing = False
-        if (printing and bare) or joined or line.endswith(" TASK.md"):
+        if LISTING.search(line):
             continue
-        kept.append(line)
+        printing = printing or line.strip() == "# Task"
+        rest = strip_known(line, lines if printing else skill)
+        if line.strip() and rest == line:
+            printing = False
+        if rest or not line.strip():
+            kept.append(rest)
     return re.sub(r"\n{3,}", "\n\n", blind("\n".join(kept))) + "\n"
 
 
@@ -69,7 +86,10 @@ for number, (case, reviewer) in enumerate(rng.sample(packs, len(packs)), 1):
             relative = path.relative_to(source)
             if path.is_file() and str(relative) not in HARNESS and path.suffix in TEXT:
                 (target / relative).parent.mkdir(parents=True, exist_ok=True)
-                (target / relative).write_text(blind(path.read_text(errors="replace")))
+                # Scripts must replay inside this output folder, not in a shared path.
+                local = re.sub(r"/[\w./-]*/job-[0-9a-f]{8}", str(target.resolve()),
+                               path.read_text(errors="replace"))
+                (target / relative).write_text(blind(local))
         earlier = re.search(r"<earlier-answer>\n(.*?)\n</earlier-answer>",
                             (source / "TASK.md").read_text(), re.S)
         if earlier:

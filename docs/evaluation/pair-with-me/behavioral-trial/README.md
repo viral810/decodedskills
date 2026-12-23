@@ -94,3 +94,18 @@ changes for later use. None of them changes the recorded scores.
 - `run` needed `bc` for timing. It was installed, and every command was timed.
 - The plan said 100 KiB was below any index on 20,000 rows. That holds for a full
   index, not a partial one. Agents never saw that sentence.
+
+A later review found that the first packs were not fully blind:
+
+- Directory listings kept the size of each run's log: 0.8 to 0.9 KB for main
+  baseline runs and 6.5 KB for main skill runs, because the skill text was printed
+  there. Every pack showed it. One P4 skill run also kept one paragraph of the skill.
+- Two skill runs lost the line reporting their Python and SQLite versions.
+- Copied benchmark scripts kept absolute paths to an earlier run's folder. No
+  follow-up run executed them, and the earlier folders were unchanged.
+
+`pack.py` and `prepare.py` now fix these. Because the first cue could have affected
+scores, all 24 main runs are scored again from clean packs by two fresh reviewers
+per case, with the same rubric and prompt. This was decided, and this note
+committed, before those scores existed. Both sets are reported, and the first
+stays the primary result.

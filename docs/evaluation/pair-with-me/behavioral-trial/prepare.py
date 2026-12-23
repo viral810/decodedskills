@@ -79,6 +79,9 @@ def main():
                 shutil.copytree(root / f"job-{prior['run']}", target,
                                 ignore=shutil.ignore_patterns("ANSWER.md", "TASK.md"))
                 (target / "ACTIVITY.log").rename(target / "EARLIER_ACTIVITY.log")
+                for path in target.rglob("*.py"):
+                    # Scripts may hold absolute paths and delete what is there.
+                    path.write_text(path.read_text().replace(f"job-{prior['run']}", target.name))
                 history = ((Path(sys.argv[4]) / f"{prior['run']}.md").read_text(), follow[1])
             else:
                 target.mkdir(parents=True)
