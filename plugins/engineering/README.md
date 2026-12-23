@@ -2,7 +2,7 @@
 
 Original engineering skills for agentic software development.
 
-Version 0.7.0 is a preview release. Earlier installed-host checks cover five workflows in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md), and so do the [three skills added in 0.7.0](../../docs/validation/guided-development.md). Other agents, including Cursor, can [install the same skills](../../README.md#other-agents) but are not tested. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
+Version 0.8.0 is a preview release. Earlier installed-host checks cover five workflows in Codex and Claude; Taskforce has its own [validation record](../../docs/validation/taskforce.md), and so do the [two skills added in 0.7.0](../../docs/validation/guided-development.md). Other agents, including Cursor, can [install the same skills](../../README.md#other-agents) but are not tested. See the [compatibility matrix](../../docs/compatibility.md) for exact versions, routes, and limits.
 
 Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, then `/plugin install engineering@decodedskills`. In a terminal, use `claude plugin marketplace add viral810/decodedskills` followed by `claude plugin install engineering@decodedskills`.
 
@@ -16,7 +16,6 @@ Install from Claude Code with `/plugin marketplace add viral810/decodedskills`, 
 | [rephrase](skills/rephrase/README.md) | Explicitly rewriting an informal prompt with accurate terminology from its domain, ready to copy without executing it. |
 | [handoff](skills/handoff/SKILL.md) | Preparing an evidence-backed file for a fresh session without carrying over the current conversation's assumptions. |
 | [taskforce](skills/taskforce/SKILL.md) | Organizing a coding goal into independent assignments for teammates who message each other directly or through lead relay. |
-| [walk-the-diff](skills/walk-the-diff/SKILL.md) | Deciding whether to accept a change that is large or unfamiliar. |
 | [explain-it-back](skills/explain-it-back/SKILL.md) | Explicitly checking that you understand a change before you merge or present it. |
 | [let-me-try](skills/let-me-try/SKILL.md) | Explicitly choosing to write the key part yourself, with hints. |
 
@@ -29,7 +28,6 @@ After loading the plugin, ask your agent:
 - “Use prove-it-works to verify this retry fix before I open a PR.”
 - “Use prove-it-works to check the generated export and report anything you cannot verify.”
 - “Use pair-with-me to assess whether this retry design needs a distributed lock.”
-- “What did it change? Can I commit this?” (`walk-the-diff` can start by itself here.)
 - `/engineering:explain-it-back` I merge this diff in ten minutes.
 - `/engineering:let-me-try` I want to learn SQL joins while we build this report.
 - “Use handoff to write HANDOFF.md so a fresh session can investigate this failure without inheriting our suspected cause.”
@@ -58,6 +56,6 @@ Invoke `taskforce` with `$engineering:taskforce` in Codex, `/engineering:taskfor
 
 The lead shows the plan before dispatch and checks the combined result. Workers use direct replies when available. Otherwise the lead passes questions and answers between workers, using later assignments for hosts that only return final results. Add “plan only” to stop before launch. The skill also stops at a plan if execution is restricted, dispatch or result collection is unavailable, or the work cannot justify two independent assignments. See [host guidance](skills/taskforce/references/hosts.md).
 
-`explain-it-back` and `let-me-try` are explicit-only, through the same settings as `rephrase`, because only you know when you want to practise. Asking for them in plain language does not load them: use `/engineering:<name>` in Claude Code or `$engineering:<name>` in Codex. Say “just tell me” to get an answer instead of another question, or “just finish it” to have `let-me-try` complete the work. `walk-the-diff` never edits, stages, or commits.
+`explain-it-back` and `let-me-try` are explicit-only, through the same settings as `rephrase`, because only you know when you want to practise. Asking for them in plain language does not load them: use `/engineering:<name>` in Claude Code or `$engineering:<name>` in Codex. Say “just tell me” to get an answer instead of another question, or “just finish it” to have `let-me-try` complete the work.
 
 To add skills, follow the [contribution guide](../../CONTRIBUTING.md).

@@ -1,6 +1,6 @@
 # Guided-development skills validation
 
-Date: 2026-12-23. Covers `explain-it-back`, `walk-the-diff`, and `let-me-try`, added in 0.7.0, and `break-the-loop`, which was tested and not shipped. The problems they target come from [this research](../research/developer-pain-points.md).
+Date: 2026-12-23. Covers `explain-it-back`, `walk-the-diff`, and `let-me-try`, added in 0.7.0, and `break-the-loop`, which was tested and not shipped. `walk-the-diff` was removed in 0.8.0. The problems they target come from [this research](../research/developer-pain-points.md).
 
 ## Method
 
@@ -41,7 +41,9 @@ We set the rule before running: keep the skill only if a blind judge prefers it 
 
 In one pair the judge wrongly counted a correct commit name against the skill. Reversing that pair would give three of six, which still falls short. Neither arm raised a false alarm about work the request had asked for. Both sometimes named the wrong commit or line.
 
-An earlier set of six branch runs was discarded before grading, because the project's test command had been blocked. The skill has not been changed or removed since; that decision is open in the [next-round list](../research/next-round.md).
+An earlier set of six branch runs was discarded before grading, because the project's test command had been blocked. The owner decided to remove the skill in 0.8.0. The text is kept as a [draft](../research/drafts/walk-the-diff.md).
+
+The lockfile in the uncommitted-work fixture is invented, so a real `npm ci` would fail there. No session could run that command.
 
 ## Triggering
 

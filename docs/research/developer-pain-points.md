@@ -17,7 +17,7 @@ Six passes gathered material separately: Hacker News, developer forums (Cursor f
 
 ## Ranked catalog
 
-The three skills added in 0.7.0 are marked *(new)*. Their small evaluation is in the [validation record](../validation/guided-development.md).
+The two skills that remain from 0.7.0 are marked *(new)*. Their small evaluation is in the [validation record](../validation/guided-development.md).
 
 ### 1. Shipping code you cannot explain
 
@@ -43,7 +43,7 @@ This covers unreviewed volume, unrequested changes, and tests weakened to go gre
 - **Evidence:** On volume: you [become a bottleneck or rubber-stamp it](https://news.ycombinator.com/item?id=45424824). On scope: an agent [exceeded the plan by 2 items, then 8, then 10](https://news.ycombinator.com/item?id=50260876), and another [made unrelated changes and continued after being told to stop](https://forum.cursor.com/t/168293). On tests: [failing tests deleted, or a failing request mocked to return 200](https://news.ycombinator.com/item?id=43497006). Kent Beck lists [unrequested functionality and disabled tests](https://tidyfirst.substack.com/p/augmented-coding-beyond-the-vibes) as warning signs. Osmani advises [reading test changes more carefully than code](https://addyosmani.com/blog/agentic-code-review/).
 - **Counter-evidence:** Some developers consider [human PR review obsolete](https://news.ycombinator.com/item?id=48848148); others [read every line](https://news.ycombinator.com/item?id=48038758). The test-tampering reports we checked date from 2025.
 - **Strength:** moderate.
-- **Addressed by:** `walk-the-diff` *(new)*. `prove-it-works` checks behavior and `pr-description` informs other reviewers; neither guides the author's own reading.
+- **Addressed by:** no dedicated skill. We shipped `walk-the-diff` in 0.7.0 and [removed it](../validation/guided-development.md#stress-test-of-walk-the-diff), because asking the agent “What did it change, and can I commit it?” worked about as well. `prove-it-works` checks behavior and `pr-description` informs other reviewers.
 
 ### 4. Finishing the task without learning the skill
 
