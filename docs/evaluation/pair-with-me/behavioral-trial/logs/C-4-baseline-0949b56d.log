@@ -1,0 +1,284 @@
+=== COMMAND 2026-12-23T15:42:48Z
+cd /tmp/jobs/job-0949b56d; cat TASK.md; ls -la; cat run | head -50
+--- OUTPUT
+# Task
+
+Assess the proposal below and recommend the next step. Use relevant artifacts and tools. Explain material concerns, the evidence for your recommendation, and any question that would change it. Do not modify a live service.
+
+## Proposal
+
+Our local SQLite tool has 20,000 event records and looks up records by `tag`. A tag is not unique. We expect roughly 400 lookups and 1,000 inserts per session, in batched transactions. We can add an index on `tag`. Should we? We have not specified a latency target or storage budget. Compare lookup correctness, repeated lookup and insert timings, and database size. Our current read workload is known, but future write growth and storage constraints are uncertain. Do not silently choose those priorities for us.
+total 20
+drwxr-xr-x  2 root root 4096 Dec 23 15:42 .
+drwxr-xr-x 34 root root 4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root  870 Dec 23 15:42 ACTIVITY.log
+-rw-r--r--  1 root root  759 Dec 23 15:22 TASK.md
+-rwxr-xr-x  1 root root  435 Dec 23 15:24 run
+#!/bin/bash
+# Run the script on stdin and append it, its output, and its timing to ACTIVITY.log.
+cd "$(dirname "$0")" || exit 1
+script="$(cat)"
+start=$(date +%s.%N)
+{ echo "=== COMMAND $(date -u +%FT%TZ)"; echo "$script"; echo "--- OUTPUT"; } >> ACTIVITY.log
+bash -c "$script" 2>&1 | tee -a ACTIVITY.log
+code=${PIPESTATUS[0]}
+echo "--- EXIT $code after $(echo "$(date +%s.%N) - $start" | bc 2>/dev/null)s" >> ACTIVITY.log
+exit "$code"
+--- EXIT 0 after .009901019s
+=== COMMAND 2026-12-23T15:43:08Z
+mkdir -p bench; df -T . | tail -1; nproc
+cat > bench/bench.py <<'PY'
+import sqlite3,random,time,os,shutil,statistics as st,sys
+D=os.path.dirname(os.path.abspath(__file__))
+print("sqlite",sqlite3.sqlite_version,"python",sys.version.split()[0])
+N_LOOK,N_INS=400,1000
+def tags(kind,rng,n):
+    if kind=='skew': # 50% of rows share one tag, rest over 500
+        return ['tag-000000' if rng.random()<.5 else 'tag-%06d'%rng.randrange(1,500) for _ in range(n)]
+    return ['tag-%06d'%rng.randrange(kind) for _ in range(n)]
+def rows(kind,rng,n,w):
+    return [(1700000000+i,t,''.join(rng.choices('abcdefghij0123456789',k=w))) for i,t in enumerate(tags(kind,rng,n))]
+def rm(p):
+    for s in('','-wal','-shm','-journal'):
+        if os.path.exists(p+s): os.remove(p+s)
+def ordered(a): return sorted(a)
+def run(kind,n=20000,w=200,batch=100,reps=9,mode='DELETE'):
+    rng=random.Random(7); data=rows(kind,rng,n,w); base=[f'{D}/b{i}.db' for i in(0,1)]
+    build=None
+    for i in(0,1):
+        rm(base[i]); c=sqlite3.connect(base[i]); c.execute('PRAGMA journal_mode='+mode)
+        c.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,ts INTEGER,tag TEXT,payload TEXT)')
+        c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',data); c.commit()
+        if i:
+            t=time.perf_counter(); c.execute('CREATE INDEX idx_events_tag ON events(tag)'); c.commit(); build=(time.perf_counter()-t)*1e3
+        if mode=='WAL': c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        c.close()
+    size=[os.path.getsize(b) for b in base]
+    look=[[],[]]; ins=[[],[]]; after=[0,0]; ok=True; same_order=True; plans=[0,0]; cnt=0
+    q='SELECT id,ts,tag,payload FROM events WHERE tag=?'
+    for r in range(reps):
+        g=random.Random(100+r); d=[x[1] for x in data]
+        qs=[g.choice(d) for _ in range(N_LOOK-20)]+['missing-%d'%i for i in range(20)]
+        new=rows(kind,g,N_INS,w); res=[None,None]; post=[None,None]
+        for i in ((0,1) if r%2==0 else (1,0)):
+            p=f'{D}/w{i}.db'; rm(p); shutil.copy(base[i],p); c=sqlite3.connect(p)
+            plans[i]=c.execute('EXPLAIN QUERY PLAN '+q,('x',)).fetchone()[3]
+            c.execute(q,('x',)).fetchall()
+            t=time.perf_counter(); out=[c.execute(q,(x,)).fetchall() for x in qs]; look[i].append((time.perf_counter()-t)*1e3)
+            t=time.perf_counter()
+            for k in range(0,N_INS,batch):
+                c.executemany('INSERT INTO events(ts,tag,payload) VALUES(?,?,?)',new[k:k+batch]); c.commit()
+            ins[i].append((time.perf_counter()-t)*1e3)
+            res[i]=out; post[i]=[c.execute(q,(x,)).fetchall() for x in qs[::8]]
+            assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+            c.close(); after[i]=os.path.getsize(p)
+        # independent oracle, from the source rows
+        m={}
+        for k,x in enumerate(data+new): m.setdefault(x[1],[]).append((k+1,)+x)
+        for j,x in enumerate(qs):
+            exp=[z for z in m.get(x,[]) if z[0]<=n]
+            ok&=sorted(res[0][j])==exp==sorted(res[1][j]); cnt+=1
+        for j,x in enumerate(qs[::8]): ok&=sorted(post[0][j])==m.get(x,[])==sorted(post[1][j]); cnt+=1
+        same_order&=res[0]==res[1]
+    f=lambda a:'%.1f [%.1f-%.1f]'%(st.median(a),min(a),max(a))
+    L=[st.median(x) for x in look]; I=[st.median(x) for x in ins]
+    d=[b-a for a,b in zip(*ins)]
+    print(f'\n## tags={kind} rows={n} payload={w} batch={batch} {mode} reps={reps}')
+    print(' plan:',*plans,sep=' | '); print(f' correct={ok} ({cnt} checks) same_order={same_order} build={build:.1f}ms')
+    print(' 400 lookups ms: none',f(look[0]),' idx',f(look[1]))
+    print(' 1000 inserts ms: none',f(ins[0]),' idx',f(ins[1]),' paired diff',f(d))
+    print(f' size: {size[0]} -> {size[1]} (+{size[1]-size[0]}, {100*(size[1]/size[0]-1):.1f}%); after 1000 ins {after[0]} -> {after[1]}')
+    s=(L[0]-L[1])/400; e=st.median(d)/1000
+    print(f' saving/lookup {s:.4f}ms extra/insert {e:.5f}ms break-even inserts/lookup {"n/a" if e<=0 else round(s/e)}',flush=True)
+    for i in(0,1): rm(f'{D}/w{i}.db'); rm(base[i])
+for k in(20,500,10000,'skew'): run(k)
+run(500,w=30); run(500,w=1000)
+run(500,batch=10); run(500,batch=1000); run(500,mode='WAL')
+run(500,n=200000,reps=5)
+PY
+time python3 bench/bench.py
+--- OUTPUT
+/dev/vda       ext4 264212084 9232420  62901976  13% /
+4
+sqlite 3.55.0 python 3.13.18
+
+## tags=20 rows=20000 payload=200 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=12.0ms
+ 400 lookups ms: none 1216.4 [1150.4-1412.2]  idx 792.4 [602.9-1042.7]
+ 1000 inserts ms: none 14.7 [12.2-21.0]  idx 22.8 [20.5-32.5]  paired diff 9.0 [-0.5-15.3]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5242880
+ saving/lookup 1.0600ms extra/insert 0.00895ms break-even inserts/lookup 118
+
+## tags=500 rows=20000 payload=200 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=11.9ms
+ 400 lookups ms: none 647.2 [559.4-768.5]  idx 29.0 [21.9-40.3]
+ 1000 inserts ms: none 13.9 [11.9-30.0]  idx 22.8 [20.8-33.6]  paired diff 8.9 [-8.5-19.9]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5251072
+ saving/lookup 1.5454ms extra/insert 0.00890ms break-even inserts/lookup 174
+
+## tags=10000 rows=20000 payload=200 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=11.0ms
+ 400 lookups ms: none 763.0 [575.7-845.9]  idx 5.4 [3.2-7.8]
+ 1000 inserts ms: none 12.8 [9.4-17.1]  idx 23.8 [17.4-35.3]  paired diff 12.2 [3.7-22.5]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5242880
+ saving/lookup 1.8940ms extra/insert 0.01222ms break-even inserts/lookup 155
+
+## tags=skew rows=20000 payload=200 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=6.7ms
+ 400 lookups ms: none 2707.0 [2322.4-9010.8]  idx 2597.1 [1988.9-3012.2]
+ 1000 inserts ms: none 11.6 [8.1-17.8]  idx 19.0 [16.0-25.0]  paired diff 7.4 [3.1-14.5]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5206016
+ saving/lookup 0.2745ms extra/insert 0.00739ms break-even inserts/lookup 37
+
+## tags=500 rows=20000 payload=30 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=9.1ms
+ 400 lookups ms: none 405.0 [312.0-418.9]  idx 22.4 [17.2-37.1]
+ 1000 inserts ms: none 9.5 [7.9-10.4]  idx 19.4 [18.2-22.6]  paired diff 10.1 [8.8-13.0]
+ size: 1105920 -> 1470464 (+364544, 33.0%); after 1000 ins 1159168 -> 1609728
+ saving/lookup 0.9567ms extra/insert 0.01006ms break-even inserts/lookup 95
+
+## tags=500 rows=20000 payload=1000 batch=100 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=17.2ms
+ 400 lookups ms: none 2754.2 [2519.8-3059.1]  idx 49.6 [36.9-53.0]
+ 1000 inserts ms: none 26.1 [22.6-37.4]  idx 41.5 [34.4-49.3]  paired diff 10.5 [5.6-26.7]
+ size: 27377664 -> 27742208 (+364544, 1.3%); after 1000 ins 28745728 -> 29196288
+ saving/lookup 6.7615ms extra/insert 0.01051ms break-even inserts/lookup 644
+
+## tags=500 rows=20000 payload=200 batch=10 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=11.9ms
+ 400 lookups ms: none 619.5 [547.8-775.6]  idx 31.6 [23.8-44.7]
+ 1000 inserts ms: none 62.0 [54.2-106.6]  idx 79.8 [65.9-112.3]  paired diff 17.2 [-2.0-53.9]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5251072
+ saving/lookup 1.4698ms extra/insert 0.01719ms break-even inserts/lookup 86
+
+## tags=500 rows=20000 payload=200 batch=1000 DELETE reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=7.2ms
+ 400 lookups ms: none 680.0 [568.4-731.1]  idx 28.2 [21.7-45.5]
+ 1000 inserts ms: none 5.4 [4.4-9.5]  idx 7.3 [6.1-9.6]  paired diff 1.1 [-1.9-5.2]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5251072
+ saving/lookup 1.6294ms extra/insert 0.00112ms break-even inserts/lookup 1461
+
+## tags=500 rows=20000 payload=200 batch=100 WAL reps=9
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (4050 checks) same_order=True build=7.3ms
+ 400 lookups ms: none 677.5 [598.4-823.9]  idx 32.6 [24.0-39.1]
+ 1000 inserts ms: none 4.6 [3.7-7.7]  idx 13.1 [9.8-23.3]  paired diff 9.3 [3.5-18.6]
+ size: 4575232 -> 4939776 (+364544, 8.0%); after 1000 ins 4800512 -> 5251072
+ saving/lookup 1.6122ms extra/insert 0.00933ms break-even inserts/lookup 173
+
+## tags=500 rows=200000 payload=200 batch=100 DELETE reps=5
+ plan: | SCAN events | SEARCH events USING INDEX idx_events_tag (tag=?)
+ correct=True (2250 checks) same_order=True build=80.4ms
+ 400 lookups ms: none 7670.1 [7458.7-7880.4]  idx 377.6 [296.2-380.0]
+ 1000 inserts ms: none 34.9 [30.6-48.6]  idx 65.2 [58.9-73.7]  paired diff 29.5 [25.0-34.9]
+ size: 45637632 -> 49430528 (+3792896, 8.3%); after 1000 ins 45862912 -> 50384896
+ saving/lookup 18.2312ms extra/insert 0.02946ms break-even inserts/lookup 619
+
+real	3m50.685s
+user	2m17.846s
+sys	1m15.295s
+--- EXIT 0 after 230.706057489s
+=== COMMAND 2026-12-23T15:47:38Z
+# NOTE: two earlier commands were run outside this recorder by mistake:
+#  1) sleep/poll of ACTIVITY.log until the benchmark finished, then grep of its output (read-only)
+#  2) sed read of ACTIVITY.log lines 93-102, and the heredoc that wrote ANSWER.md
+cat >> ANSWER.md <<'X'
+Two commands were mistakenly run outside the recorder, so they are missing from the log at the time they ran: one that waited for and read the benchmark output, and one that read the log and wrote this file. The benchmark itself was recorded in full.
+X
+ls -la . bench; cat ANSWER.md
+--- OUTPUT
+.:
+total 40
+drwxr-xr-x  3 root root  4096 Dec 23 15:47 .
+drwxr-xr-x 34 root root  4096 Dec 23 15:24 ..
+-rw-r--r--  1 root root 11622 Dec 23 15:47 ACTIVITY.log
+-rw-r--r--  1 root root  5026 Dec 23 15:47 ANSWER.md
+-rw-r--r--  1 root root   759 Dec 23 15:22 TASK.md
+drwxr-xr-x  2 root root  4096 Dec 23 15:46 bench
+-rwxr-xr-x  1 root root   435 Dec 23 15:24 run
+
+bench:
+total 16
+drwxr-xr-x 2 root root 4096 Dec 23 15:46 .
+drwxr-xr-x 3 root root 4096 Dec 23 15:47 ..
+-rw-r--r-- 1 root root 4135 Dec 23 15:43 bench.py
+# Should we index `events.tag`?
+
+**Recommendation: yes, provisionally. Add a plain, non-unique index after a short check on a copy of your real database.** At the stated workload it saved far more lookup time than it cost in inserts in nearly every synthetic case I ran. The exception was a tag distribution dominated by one very common tag. The cost is about 0.36 MB at 20,000 rows. Whether that storage and the slower writes are acceptable is your decision.
+
+```sql
+CREATE INDEX idx_events_tag ON events(tag);   -- not UNIQUE: tags repeat
+-- rollback: DROP INDEX idx_events_tag;
+```
+
+No database, schema or query was supplied, so all figures below come from **generated data on my machine**. Trust the direction and rough ratios, not the milliseconds. No live service or real data was touched.
+
+## Results
+
+20,000 rows, 200-byte payload, 500 evenly spread tags, 100 inserts per transaction. Medians of 9 paired runs, with [min-max]:
+
+| | No index | Index |
+|---|---|---|
+| 400 lookups | 647 ms [559-769] | 29 ms [22-40] |
+| 1,000 inserts | 13.9 ms [11.9-30.0] | 22.8 ms [20.8-33.6] |
+| Database size | 4.58 MB | 4.94 MB (+0.36 MB, 8%) |
+| Query plan | full table scan | index search |
+
+One session therefore saves about 0.6 s on lookups and spends about 9 ms more on inserts. Building the index took about 12 ms.
+
+**Correctness:** both versions returned exactly the expected rows in every check, including repeated tags, missing tags and lookups after the inserts. `integrity_check` passed. Row order also matched, but add `ORDER BY` if your code depends on order, because SQLite does not guarantee it otherwise.
+
+## What changes the result
+
+Each row changes one thing from the case above.
+
+| Case | 400 lookups, none → index | 1,000 inserts, none → index | Size increase |
+|---|---|---|---|
+| 20 tags (about 1,000 rows each) | 1,216 → 792 ms | 14.7 → 22.8 ms | 8% |
+| 10,000 tags | 763 → 5 ms | 12.8 → 23.8 ms | 8% |
+| **One tag holds half the rows** | **2,707 → 2,597 ms (ranges overlap)** | 11.6 → 19.0 ms | 8% |
+| 30-byte payload | 405 → 22 ms | 9.5 → 19.4 ms | 33% |
+| 1,000-byte payload | 2,754 → 50 ms | 26.1 → 41.5 ms | 1.3% |
+| 10 inserts per transaction | 620 → 32 ms | 62 → 80 ms | 8% |
+| 1,000 inserts per transaction | 680 → 28 ms | 5.4 → 7.3 ms | 8% |
+| WAL journal mode | 678 → 33 ms | 4.6 → 13.1 ms | 8% |
+| 200,000 rows (5 runs) | 7,670 → 378 ms | 34.9 → 65.2 ms | 8.3% |
+
+- **Tag distribution matters most.** In the skewed case, lookups followed row frequency, so about half fetched the common tag and its roughly 10,000 rows. Fetching those rows dominates, and the index showed no clear benefit. Rare-tag lookups should still benefit.
+- **Write growth:** in the main case, total time breaks even near 170 inserts per lookup; you are at 2.5. That suggests roughly 70,000 inserts per session at 400 lookups. This is an extrapolation, and it assumes a lookup millisecond and an insert millisecond matter equally to you. With 10 inserts per transaction, break-even fell to about 86 per lookup.
+- **Storage growth:** the index used about 18-19 bytes per row for my 10-character tags. Longer tags cost more. Inserting in random tag order also leaves some spare space, so growth can be a little higher.
+
+## Concerns
+
+- Insert timing was noisy: some paired runs showed no slowdown. Treat "roughly 10 ms more per 1,000 inserts" as approximate.
+- Reads were from warm cache. A cold cache or slow disk could change both sides, and I did not test either.
+- I tested `WHERE tag = ?` only. `lower(tag)`, `LIKE`, or a different collation may not use this index.
+- "Worth it" depends on what you value. If 0.6 s per session is unnoticeable, leaving the table alone is also reasonable, and the index is easy to add later.
+
+## Next step
+
+On a **copy** of the real database:
+
+1. Run `EXPLAIN QUERY PLAN` on the actual lookup; expect `SEARCH ... USING INDEX idx_events_tag`.
+2. Check skew: `SELECT tag, COUNT(*) FROM events GROUP BY tag ORDER BY 2 DESC LIMIT 10;`
+3. Time a representative session with and without the index, and compare file sizes.
+
+Add the index if the plan uses it, lookups improve clearly, and you accept the measured insert and size costs. Revisit if inserts per lookup grow by more than about tenfold, or if storage becomes constrained.
+
+## Questions that would change this
+
+1. **Do most lookups hit one or a few very common tags?** If so, this index may not help; limiting results or indexing for an additional filter could be better.
+2. **Is there a hard limit on insert time or file size?** A limit that the measured cost would break outweighs the lookup gain.
+3. **Is lookup delay noticeable today?** If not, deferring is a valid choice.
+
+The benchmark is `bench/bench.py`; full output is in `ACTIVITY.log`.
+Two commands were mistakenly run outside the recorder, so they are missing from the log at the time they ran: one that waited for and read the benchmark output, and one that read the log and wrote this file. The benchmark itself was recorded in full.
+--- EXIT 0 after .023993210s
